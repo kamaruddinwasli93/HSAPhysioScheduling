@@ -90,7 +90,7 @@
     // --- GOOGLE SHEETS SETUP ---
     // STEP 5: PASTE YOUR GOOGLE WEB APP URL RIGHT HERE BETWEEN THE QUOTES!
     // Example: const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxC5m_h4H2GT5m7N7HBKkn4ys-oGF0KXHePxY7aLRxqgTs_m3nG3fAdTKYyqUmHCrifmQ/exec'; 
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQCl-3pVAw5RI42FolZ_mAYuN4J1XDakc9ZJsvWoBHgtK3vuFzKkPOjt6WErmx3lW9cA/exec'; 
 
     // --- MOCK DATA & CONSTANTS ---
     const MALAYSIA_HOLIDAYS = {
@@ -179,6 +179,10 @@
 
     // --- INITIALIZATION & DATA FETCHING ---
     function initApp() {
+      // 1. Show the loading screen immediately when the page opens
+      isLoading = true;
+      renderApp(); 
+
       if (GOOGLE_SCRIPT_URL) {
         // Load from Internet (Google Sheets)
         const fetchUrl = GOOGLE_SCRIPT_URL + (GOOGLE_SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
@@ -197,9 +201,15 @@
                 };
               }).filter(b => b.date && b.time); 
             }
+            // 2. Hide loading screen and show app data
+            isLoading = false;
             renderApp();
           })
-          .catch(err => console.error("Error fetching from Google Sheets:", err));
+          .catch(err => {
+            console.error("Error fetching from Google Sheets:", err);
+            isLoading = false;
+            renderApp();
+          });
       } else {
         // Fallback: Load from Local Storage if no URL is provided
         const savedBookings = localStorage.getItem('physio_bookings');
@@ -210,8 +220,9 @@
             console.error("Failed to parse local storage data:", e);
           }
         }
+        isLoading = false;
+        renderApp();
       }
-      renderApp();
     }
 
     // --- EVENT HANDLERS ---
@@ -359,8 +370,27 @@
     }
 
     function deleteBooking(id) {
-      if(!confirm("Are you sure you want to remove this record? Note: This currently only removes it from your screen until the page refreshes, to permanently delete it, remove the row from your Google Sheet.")) return;
+      if(!confirm("Are you sure you want to permanently delete this record? This action cannot be undone.")) return;
+      
+      // Instantly remove from screen
       bookings = bookings.filter(b => b.id !== id);
+      
+      if (GOOGLE_SCRIPT_URL) {
+        // Send delete command to Google Sheets
+        try {
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'delete', id: id }) // Tells Apps Script to delete
+          }).catch(err => console.error("Error sending delete to Sheets:", err));
+        } catch (error) {
+          console.error("Error deleting from Google Sheets:", error);
+        }
+      } else {
+        localStorage.setItem('physio_bookings', JSON.stringify(bookings));
+      }
+      
       renderApp();
     }
 
@@ -402,12 +432,31 @@
     // --- RENDERING LOGIC ---
     function renderApp() {
       const container = document.getElementById('app-content');
-      if (activeTab === 'dashboard') container.innerHTML = getDashboardHTML();
-      else if (activeTab === 'book') container.innerHTML = getBookingHTML();
-      else if (activeTab === 'leave') container.innerHTML = getLeaveHTML();
-      else if (activeTab === 'calendar') container.innerHTML = getCalendarHTML();
+      
+      // Route to loading screen or selected tab
+      if (isLoading) {
+        container.innerHTML = getLoadingHTML();
+      } else if (activeTab === 'dashboard') {
+        container.innerHTML = getDashboardHTML();
+      } else if (activeTab === 'book') {
+        container.innerHTML = getBookingHTML();
+      } else if (activeTab === 'leave') {
+        container.innerHTML = getLeaveHTML();
+      } else if (activeTab === 'calendar') {
+        container.innerHTML = getCalendarHTML();
+      }
       
       lucide.createIcons();
+    }
+
+    function getLoadingHTML() {
+      return `
+        <div class="flex flex-col items-center justify-center h-[60vh] animate-in fade-in duration-500">
+          <div class="w-16 h-16 border-4 border-slate-200 border-t-teal-600 rounded-full animate-spin mb-6 shadow-sm"></div>
+          <h2 class="text-2xl font-bold text-slate-800">Loading Data...</h2>
+          <p class="text-slate-500 mt-2 font-medium">Fetching the latest schedule from Google Sheets.</p>
+        </div>
+      `;
     }
 
     function getDashboardHTML() {
@@ -445,9 +494,12 @@
                 </span>
               </div>
             </div>
-            <div class="flex-shrink-0">
-              <button class="flex items-center gap-1 text-sm font-medium text-teal-600 hover:text-teal-700">
+            <div class="flex-shrink-0 flex items-center gap-2">
+              <button class="flex items-center gap-1 text-sm font-medium text-teal-600 hover:text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg transition-colors">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i> Arrived
+              </button>
+              <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors rounded-lg" title="Delete Appointment">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
@@ -748,7 +800,7 @@
                             <span class="text-sm text-slate-500">• ${b.patientName.replace('[BLOCKED] ', '')}</span>
                           </div>
                         </div>
-                        <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 transition-colors rounded-full hover:bg-red-50" title="Remove block (Local only)">
+                        <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 transition-colors rounded-full hover:bg-red-50" title="Remove block permanently">
                           <i data-lucide="trash-2" class="w-5 h-5"></i>
                         </button>
                       </div>
@@ -799,6 +851,11 @@
                 <div class="flex gap-1.5 flex-wrap">
                   ${selectedUnit === 'All' ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 print:bg-slate-200 print:text-slate-800">${b.unit}</span>` : ''}
                   <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold print:border print:border-slate-300 ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}">${b.caseType}</span>
+                </div>
+                <div class="flex justify-end mt-2 pt-2 border-t border-slate-100 print:hidden opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button onclick="deleteBooking('${b.id}')" class="text-slate-400 hover:text-red-500 p-1 rounded hover:bg-red-50" title="Delete Booking">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
                 </div>
               </div>
             `).join('');
