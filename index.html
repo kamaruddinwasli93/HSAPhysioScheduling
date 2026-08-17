@@ -85,8 +85,9 @@
 
   <script>
     // --- GOOGLE SHEETS SETUP ---
-    // INSTRUCTIONS: Paste your Web App URL inside the quotes below:
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwrhCsCzJAx6W-Jmy0oiNQtDO8gTUPgo4Ic7LFntZ-QCMxA9YuO8nglk5shYq-5vXCa/exec'; 
+    // STEP 5: PASTE YOUR GOOGLE WEB APP URL RIGHT HERE BETWEEN THE QUOTES!
+    // Example: const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxC5m_h4H2GT5m7N7HBKkn4ys-oGF0KXHePxY7aLRxqgTs_m3nG3fAdTKYyqUmHCrifmQ/exec'; 
 
     // --- MOCK DATA & CONSTANTS ---
     const MALAYSIA_HOLIDAYS = {
@@ -125,12 +126,6 @@
 
     const todayStr = new Date().toISOString().split('T')[0];
 
-    const INITIAL_BOOKINGS = [
-      { id: 'b1', date: todayStr, time: '09:00', patientName: 'John Doe', patientPhone: '012-3456789', patientIC: '1234', caseType: 'New Case', therapistId: 't1', unit: 'Electro 1', status: 'Confirmed' },
-      { id: 'b2', date: todayStr, time: '10:30', patientName: 'Jane Smith', patientPhone: '019-8765432', patientIC: '5678', caseType: 'Old Case', therapistId: 't3', unit: 'Hand Therapy', status: 'Confirmed' },
-      { id: 'b3', date: todayStr, time: '14:00', patientName: 'Robert Johnson', patientPhone: '011-1112222', patientIC: '9012', caseType: 'Old Case', therapistId: 't4', unit: 'Gym 1', status: 'Confirmed' },
-    ];
-
     const STANDARD_SLOTS = [
       '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
       '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'
@@ -139,7 +134,7 @@
     // --- APPLICATION STATE ---
     let activeTab = 'dashboard';
     let isMobileMenuOpen = false;
-    let bookings = [...INITIAL_BOOKINGS];
+    let bookings = []; // Start empty when loading from live database
     let isLoading = false;
     let successMsg = false;
 
@@ -174,13 +169,36 @@
     // --- INITIALIZATION & DATA FETCHING ---
     function initApp() {
       if (GOOGLE_SCRIPT_URL) {
-        fetch(GOOGLE_SCRIPT_URL)
+        // Load from Internet (Google Sheets)
+        const fetchUrl = GOOGLE_SCRIPT_URL + (GOOGLE_SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+        
+        fetch(fetchUrl)
           .then(res => res.json())
           .then(data => {
-            if (Array.isArray(data)) bookings = data;
+            if (Array.isArray(data)) {
+              bookings = data.map(b => {
+                let cleanDate = b.date ? String(b.date).substring(0, 10) : '';
+                return {
+                  ...b,
+                  date: cleanDate,
+                  caseType: b.caseType || b.casetype || 'New Case',
+                  therapistId: b.therapistId || b.therapistID || 't1' 
+                };
+              }).filter(b => b.date && b.time); 
+            }
             renderApp();
           })
           .catch(err => console.error("Error fetching from Google Sheets:", err));
+      } else {
+        // Fallback: Load from Local Storage if no URL is provided
+        const savedBookings = localStorage.getItem('physio_bookings');
+        if (savedBookings) {
+          try {
+            bookings = JSON.parse(savedBookings);
+          } catch (e) {
+            console.error("Failed to parse local storage data:", e);
+          }
+        }
       }
       renderApp();
     }
@@ -242,8 +260,25 @@
         status: 'Scheduled'
       };
 
-      // Optimistic update
+      // Add booking to UI instantly
       bookings.push(newBooking);
+      
+      // Save data based on setup
+      if (GOOGLE_SCRIPT_URL) {
+        try {
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newBooking)
+          }).catch(err => console.error("Error sending to Sheets:", err));
+        } catch (error) {
+          console.error("Error saving to Google Sheets:", error);
+        }
+      } else {
+        // Save to Local Storage if URL isn't set
+        localStorage.setItem('physio_bookings', JSON.stringify(bookings));
+      }
       
       // Reset form
       bookForm.patientName = '';
@@ -259,19 +294,6 @@
         successMsg = false;
         renderApp();
       }, 3000);
-
-      // Save to Google Sheets
-      if (GOOGLE_SCRIPT_URL) {
-        try {
-          await fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(newBooking)
-          });
-        } catch (error) {
-          console.error("Error saving to Google Sheets:", error);
-        }
-      }
     }
 
     // Calendar Handlers
@@ -411,7 +433,6 @@
       const dateObj = new Date(y, m - 1, d);
       const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
 
-      // Smart Logic: Calculate available slots
       let availableSlots = [];
       if (!isWeekend) {
         availableSlots = STANDARD_SLOTS.filter(slot => {
@@ -421,7 +442,6 @@
         });
       }
 
-      // Auto-select first slot if none selected
       if (availableSlots.length > 0 && !availableSlots.includes(bookForm.time)) {
         bookForm.time = availableSlots[0];
       } else if (availableSlots.length === 0) {
