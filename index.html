@@ -70,6 +70,9 @@
       <button onclick="changeTab('book')" id="nav-book" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
         <i data-lucide="calendar-check" class="w-5 h-5"></i> New Booking
       </button>
+      <button onclick="changeTab('leave')" id="nav-leave" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <i data-lucide="user-x" class="w-5 h-5"></i> Staff Leave
+      </button>
       <button onclick="changeTab('calendar')" id="nav-calendar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
         <i data-lucide="calendar" class="w-5 h-5"></i> Calendar/Export
       </button>
@@ -149,6 +152,14 @@
       caseType: 'New Case',
       time: ''
     };
+
+    // Leave Form State
+    let leaveForm = {
+      date: todayStr,
+      therapistId: THERAPISTS[0].id,
+      reason: 'Annual Leave'
+    };
+    let leaveSuccessMsg = false;
 
     // Calendar State
     let currentDate = new Date();
@@ -230,8 +241,10 @@
         btn.classList.add('text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900');
       });
       const activeBtn = document.getElementById(`nav-${tabId}`);
-      activeBtn.classList.add('bg-teal-50', 'text-teal-700', 'font-semibold');
-      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900');
+      if (activeBtn) {
+        activeBtn.classList.add('bg-teal-50', 'text-teal-700', 'font-semibold');
+        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900');
+      }
       
       renderApp();
     }
@@ -296,6 +309,61 @@
       }, 3000);
     }
 
+    function updateLeaveForm(field, value) {
+      leaveForm[field] = value;
+      renderApp();
+    }
+
+    async function submitLeave(event) {
+      event.preventDefault();
+      if (!leaveForm.date || !leaveForm.therapistId || !leaveForm.reason) return;
+
+      const newBlock = {
+        id: 'blk' + Math.random().toString(36).substr(2, 9),
+        date: leaveForm.date,
+        unit: 'N/A', // Doesn't matter for leave
+        therapistId: leaveForm.therapistId,
+        patientName: `[BLOCKED] ${leaveForm.reason}`,
+        patientPhone: '-',
+        patientIC: '-',
+        caseType: 'Leave',
+        time: 'ALL DAY',
+        status: 'Blocked'
+      };
+
+      bookings.push(newBlock);
+      
+      if (GOOGLE_SCRIPT_URL) {
+        try {
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newBlock)
+          }).catch(err => console.error("Error sending to Sheets:", err));
+        } catch (error) {
+          console.error("Error saving to Google Sheets:", error);
+        }
+      } else {
+        localStorage.setItem('physio_bookings', JSON.stringify(bookings));
+      }
+      
+      leaveForm.reason = 'Annual Leave';
+      leaveSuccessMsg = true;
+      renderApp();
+      
+      setTimeout(() => {
+        leaveSuccessMsg = false;
+        renderApp();
+      }, 3000);
+    }
+
+    function deleteBooking(id) {
+      if(!confirm("Are you sure you want to remove this record? Note: This currently only removes it from your screen until the page refreshes, to permanently delete it, remove the row from your Google Sheet.")) return;
+      bookings = bookings.filter(b => b.id !== id);
+      renderApp();
+    }
+
     // Calendar Handlers
     function nextDay() { currentDate.setDate(currentDate.getDate() + 1); renderApp(); }
     function prevDay() { currentDate.setDate(currentDate.getDate() - 1); renderApp(); }
@@ -336,13 +404,15 @@
       const container = document.getElementById('app-content');
       if (activeTab === 'dashboard') container.innerHTML = getDashboardHTML();
       else if (activeTab === 'book') container.innerHTML = getBookingHTML();
+      else if (activeTab === 'leave') container.innerHTML = getLeaveHTML();
       else if (activeTab === 'calendar') container.innerHTML = getCalendarHTML();
       
       lucide.createIcons();
     }
 
     function getDashboardHTML() {
-      const todayBookings = bookings.filter(b => b.date === todayStr);
+      const todayBookings = bookings.filter(b => b.date === todayStr && b.status !== 'Blocked');
+      const todayLeaves = bookings.filter(b => b.date === todayStr && b.status === 'Blocked');
       let scheduleHTML = '';
 
       if (todayBookings.length === 0) {
@@ -407,10 +477,25 @@
               </div>
               <div>
                 <p class="text-sm font-medium text-slate-500">Active Therapists</p>
-                <p class="text-2xl font-bold text-slate-900">${THERAPISTS.length}</p>
+                <p class="text-2xl font-bold text-slate-900">${THERAPISTS.length - todayLeaves.length}</p>
               </div>
             </div>
           </div>
+
+          ${todayLeaves.length > 0 ? `
+          <div class="mb-10 bg-orange-50 rounded-2xl p-5 border border-orange-200 shadow-sm">
+            <h3 class="text-orange-800 font-bold flex items-center gap-2 mb-3">
+              <i data-lucide="user-minus" class="w-5 h-5"></i> Staff on Leave/Kursus Today
+            </h3>
+            <div class="flex flex-wrap gap-3">
+              ${todayLeaves.map(l => `
+                <div class="bg-white px-3 py-2 rounded-lg border border-orange-200 text-sm flex flex-col shadow-sm">
+                  <span class="font-bold text-slate-800">${getTherapistName(l.therapistId)}</span>
+                  <span class="text-xs text-orange-600 font-medium">${l.patientName.replace('[BLOCKED] ', '')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-6 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -433,11 +518,14 @@
       const dateObj = new Date(y, m - 1, d);
       const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
 
+      const isTherapistBlocked = bookings.some(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.status === 'Blocked');
+
+      // Smart Logic: Calculate available slots
       let availableSlots = [];
-      if (!isWeekend) {
+      if (!isWeekend && !isTherapistBlocked) {
         availableSlots = STANDARD_SLOTS.filter(slot => {
-          const unitBookingsCount = bookings.filter(b => b.date === bookForm.date && b.unit === bookForm.unit && b.time === slot).length;
-          const therapistBookingsCount = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.time === slot).length;
+          const unitBookingsCount = bookings.filter(b => b.date === bookForm.date && b.unit === bookForm.unit && b.time === slot && b.status !== 'Blocked').length;
+          const therapistBookingsCount = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.time === slot && b.status !== 'Blocked').length;
           return unitBookingsCount < 2 && therapistBookingsCount < 1;
         });
       }
@@ -465,6 +553,16 @@
               The clinic is closed on Saturdays and Sundays. Please select a weekday.
             </p>
           </div>`;
+      } else if (isTherapistBlocked) {
+        const blockReason = bookings.find(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.status === 'Blocked')?.patientName.replace('[BLOCKED] ', '');
+        alertsHTML += `
+          <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl flex items-center gap-3 shadow-sm">
+            <i data-lucide="user-x" class="w-6 h-6 text-red-500 flex-shrink-0"></i>
+            <p class="font-medium text-sm">
+              <span class="font-bold uppercase tracking-wide">Therapist Unavailable:</span><br/>
+              This therapist is away on this date (${blockReason}). Please select another date or therapist.
+            </p>
+          </div>`;
       } else if (holidayName) {
         alertsHTML += `
           <div class="mb-6 p-4 bg-orange-50 border border-orange-200 text-orange-800 rounded-xl flex items-center gap-3 shadow-sm">
@@ -485,9 +583,13 @@
             </button>
           `).join('') + `</div>`;
       } else {
+        let emptyMsg = 'No slots available for this therapist on the selected date. Please choose another date or therapist.';
+        if (isWeekend) emptyMsg = 'Time slots are disabled on weekends.';
+        if (isTherapistBlocked) emptyMsg = 'Therapist is on leave/kursus on this date.';
+
         slotsHTML = `
-          <div class="p-4 rounded-xl border text-sm ${isWeekend ? 'bg-red-50 text-red-800 border-red-200' : 'bg-orange-50 text-orange-800 border-orange-200'}">
-            ${isWeekend ? 'Time slots are disabled on weekends.' : 'No slots available for this therapist on the selected date. Please choose another date or therapist.'}
+          <div class="p-4 rounded-xl border text-sm bg-red-50 text-red-800 border-red-200">
+            ${emptyMsg}
           </div>`;
       }
 
@@ -567,12 +669,106 @@
       `;
     }
 
+    function getLeaveHTML() {
+      const futureBlocks = bookings
+        .filter(b => b.status === 'Blocked' && b.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      let alertsHTML = '';
+      if (leaveSuccessMsg) {
+        alertsHTML += `
+          <div class="mb-6 p-4 bg-teal-50 border border-teal-200 text-teal-700 rounded-xl flex items-center gap-3">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-teal-500"></i>
+            <p class="font-medium">Date successfully blocked!</p>
+          </div>`;
+      }
+
+      return `
+        <div class="animate-in fade-in duration-500 max-w-4xl mx-auto">
+          <header class="mb-8">
+            <h1 class="text-3xl font-bold text-slate-900">Staff Leave & Block Dates</h1>
+            <p class="text-slate-500 mt-1">Block a therapist's schedule for a specific date (Leave, Kursus, MC, etc.). This hides them from the booking form.</p>
+          </header>
+
+          ${alertsHTML}
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1">
+              <form onsubmit="submitLeave(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                <div class="space-y-2">
+                  <label class="text-sm font-semibold text-slate-700">Date to Block</label>
+                  <input type="date" value="${leaveForm.date}" min="${todayStr}" onchange="updateLeaveForm('date', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required />
+                </div>
+                
+                <div class="space-y-2">
+                  <label class="text-sm font-semibold text-slate-700">Therapist</label>
+                  <select onchange="updateLeaveForm('therapistId', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required>
+                    ${THERAPISTS.map(t => `<option value="${t.id}" ${leaveForm.therapistId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div class="space-y-2">
+                  <label class="text-sm font-semibold text-slate-700">Reason</label>
+                  <select onchange="updateLeaveForm('reason', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required>
+                    <option value="Annual Leave" ${leaveForm.reason === 'Annual Leave' ? 'selected' : ''}>Annual Leave</option>
+                    <option value="Kursus / Training" ${leaveForm.reason === 'Kursus / Training' ? 'selected' : ''}>Kursus / Training</option>
+                    <option value="Medical Certificate (MC)" ${leaveForm.reason === 'Medical Certificate (MC)' ? 'selected' : ''}>Medical Certificate (MC)</option>
+                    <option value="Unpaid Leave" ${leaveForm.reason === 'Unpaid Leave' ? 'selected' : ''}>Unpaid Leave</option>
+                    <option value="Other / Away" ${leaveForm.reason === 'Other / Away' ? 'selected' : ''}>Other / Away</option>
+                  </select>
+                </div>
+
+                <div class="pt-2">
+                  <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="lock" class="w-5 h-5"></i> Block Schedule
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
+                  <i data-lucide="calendar-clock" class="w-5 h-5 text-slate-500"></i>
+                  <h2 class="text-lg font-bold text-slate-900">Upcoming Blocked Dates</h2>
+                </div>
+                <div class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto custom-scrollbar">
+                  ${futureBlocks.length === 0 ? `
+                    <div class="p-8 text-center text-slate-500 italic">No upcoming staff leaves scheduled.</div>
+                  ` : futureBlocks.map(b => {
+                    const blockDate = new Date(b.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+                    return `
+                      <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                        <div>
+                          <p class="font-bold text-slate-800">${getTherapistName(b.therapistId)}</p>
+                          <div class="flex items-center gap-2 mt-1">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-700">
+                              <i data-lucide="calendar" class="w-3 h-3"></i> ${blockDate}
+                            </span>
+                            <span class="text-sm text-slate-500">• ${b.patientName.replace('[BLOCKED] ', '')}</span>
+                          </div>
+                        </div>
+                        <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 transition-colors rounded-full hover:bg-red-50" title="Remove block (Local only)">
+                          <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function getCalendarHTML() {
       const dateString = formatDateString(currentDate);
       const holidayName = MALAYSIA_HOLIDAYS[dateString];
       const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
 
-      const dayBookings = bookings.filter(b => b.date === dateString && (selectedUnit === 'All' || b.unit === selectedUnit));
+      const dayBookings = bookings.filter(b => b.date === dateString && (selectedUnit === 'All' || b.unit === selectedUnit) && b.status !== 'Blocked');
+      const dayLeaves = bookings.filter(b => b.date === dateString && b.status === 'Blocked');
 
       let gridHTML = '';
       if (isWeekend) {
@@ -674,6 +870,16 @@
               </div>
             </div>
             
+            ${dayLeaves.length > 0 ? `
+              <div class="bg-orange-50 border-b border-orange-200 px-4 py-3 flex items-start sm:items-center gap-3 print:hidden">
+                <i data-lucide="info" class="w-5 h-5 text-orange-500 flex-shrink-0 mt-0.5 sm:mt-0"></i>
+                <div class="text-sm text-orange-800">
+                  <span class="font-bold">Staff Away Today:</span> 
+                  ${dayLeaves.map(l => `${getTherapistName(l.therapistId)} (${l.patientName.replace('[BLOCKED] ', '')})`).join(', ')}
+                </div>
+              </div>
+            ` : ''}
+
             ${gridHTML}
 
           </div>
