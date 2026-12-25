@@ -1,36 +1,136 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PhysioHSA Appointment Scheduler</title>
+  <title>PhysioHSA — Physio Hospital Sri Aman</title>
   
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: 'rgb(var(--brand-50) / <alpha-value>)',
+              100: 'rgb(var(--brand-100) / <alpha-value>)',
+              200: 'rgb(var(--brand-200) / <alpha-value>)',
+              500: 'rgb(var(--brand-500) / <alpha-value>)',
+              600: 'rgb(var(--brand-600) / <alpha-value>)',
+              700: 'rgb(var(--brand-700) / <alpha-value>)',
+            }
+          }
+        }
+      }
+    };
+  </script>
   
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
+    /* Dynamic Color Theme CSS Variables (RGB triplets for Tailwind opacity support) */
+    :root, [data-theme="emerald"] {
+      --brand-50: 240 253 250;
+      --brand-100: 204 251 241;
+      --brand-200: 153 246 228;
+      --brand-500: 20 184 166;
+      --brand-600: 13 148 136;
+      --brand-700: 15 118 110;
+      --hero-from: #0d9488;
+      --hero-via: #059669;
+      --hero-to: #0284c7;
+    }
+    [data-theme="sapphire"] {
+      --brand-50: 239 246 255;
+      --brand-100: 219 234 254;
+      --brand-200: 191 219 254;
+      --brand-500: 59 130 246;
+      --brand-600: 37 99 235;
+      --brand-700: 29 78 216;
+      --hero-from: #1d4ed8;
+      --hero-via: #2563eb;
+      --hero-to: #0891b2;
+    }
+    [data-theme="orchid"] {
+      --brand-50: 245 243 255;
+      --brand-100: 237 233 254;
+      --brand-200: 221 214 254;
+      --brand-500: 139 92 246;
+      --brand-600: 124 58 237;
+      --brand-700: 109 40 217;
+      --hero-from: #6d28d9;
+      --hero-via: #7c3aed;
+      --hero-to: #db2777;
+    }
+    [data-theme="coral"] {
+      --brand-50: 255 241 242;
+      --brand-100: 255 228 230;
+      --brand-200: 254 205 211;
+      --brand-500: 244 63 94;
+      --brand-600: 225 29 72;
+      --brand-700: 190 18 60;
+      --hero-from: #e11d48;
+      --hero-via: #ea580c;
+      --hero-to: #d97706;
+    }
+
+    .hero-gradient {
+      background-image: linear-gradient(135deg, var(--hero-from), var(--hero-via), var(--hero-to));
+    }
+
     /* Custom Scrollbar */
     .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
+      height: 6px;
     }
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: #f1f5f9; 
-      border-radius: 8px;
+      background: transparent;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1; 
-      border-radius: 8px;
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8; 
+      background: #94a3b8;
     }
-    
-    /* Print adjustments */
+
+    /* Smooth View Transitions */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-animate {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Ticket Perforation Cutout */
+    .ticket-divider {
+      position: relative;
+      border-top: 2px dashed rgba(148, 163, 184, 0.35);
+    }
+
+    /* Print Styling */
     @media print {
-      body { background-color: white !important; }
+      html, body {
+        background-color: white !important;
+        color: black !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
       .print\:hidden { display: none !important; }
       .print\:block { display: block !important; }
       .print\:p-0 { padding: 0 !important; }
@@ -44,147 +144,659 @@
     }
   </style>
 </head>
-<body class="flex h-screen bg-slate-50 font-sans text-slate-800 print:bg-white">
+<body data-theme="emerald" class="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200 print:bg-white print:text-black">
 
-  <!-- Mobile Header -->
-  <div class="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b z-50 flex items-center justify-between px-4 print:hidden">
-    <div class="flex items-center gap-2 text-teal-600 font-bold text-xl">
-      <i data-lucide="activity" class="w-6 h-6"></i>
-      <span>PhysioHSA</span>
+  <!-- Mobile Top Header -->
+  <div class="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-40 flex items-center justify-between px-4 print:hidden">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl hero-gradient text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="activity" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="font-extrabold text-base leading-tight text-slate-900 dark:text-white">PhysioHSA</div>
+        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight">Physio Hospital Sri Aman</div>
+      </div>
     </div>
-    <button onclick="toggleMobileMenu()">
-      <i id="mobile-menu-icon" data-lucide="menu"></i>
-    </button>
+    <div class="flex items-center gap-1.5">
+      <button onclick="syncDataManual()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" title="Sync Data">
+        <i id="mobile-sync-icon" data-lucide="refresh-cw" class="w-5 h-5"></i>
+      </button>
+      <button onclick="toggleDarkMode()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
+        <i id="mobile-dark-icon" data-lucide="moon" class="w-5 h-5"></i>
+      </button>
+      <button onclick="toggleMobileMenu()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Toggle Menu">
+        <i id="mobile-menu-icon" data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+    </div>
   </div>
 
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleMobileMenu()" class="hidden lg:hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 print:hidden"></div>
+
   <!-- Sidebar Navigation -->
-  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out print:hidden">
-    <div class="hidden md:flex h-16 items-center px-6 border-b border-slate-200 text-teal-600 font-bold text-2xl gap-2">
-      <i data-lucide="activity" class="w-7 h-7"></i>
-      <span>PhysioHSA</span>
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out print:hidden">
+    
+    <!-- Top Brand & Navigation -->
+    <div>
+      <!-- Brand Header -->
+      <div class="hidden lg:flex items-center gap-3 px-6 py-5 border-b border-slate-100 dark:border-slate-800">
+        <div class="w-11 h-11 rounded-2xl hero-gradient text-white flex items-center justify-center shadow-md flex-shrink-0">
+          <i data-lucide="activity" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white leading-none">PhysioHSA</div>
+          <div class="text-xs font-semibold text-brand-600 dark:text-brand-500 mt-1 truncate">Physio Hospital Sri Aman</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <div class="px-4 pt-20 lg:pt-5">
+        <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Main Menu</div>
+        <nav class="space-y-1.5">
+          <button onclick="changeTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-bold shadow-xs">
+            <span class="flex items-center gap-3">
+              <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+              <span>Dashboard</span>
+            </span>
+            <span id="sidebar-today-badge" class="text-xs px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/30 text-brand-700 dark:text-brand-100 font-bold">0</span>
+          </button>
+
+          <button onclick="changeTab('book')" id="nav-book" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white font-medium">
+            <span class="flex items-center gap-3">
+              <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+              <span>New Booking</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 opacity-40"></i>
+          </button>
+
+          <button onclick="changeTab('calendar')" id="nav-calendar" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white font-medium">
+            <span class="flex items-center gap-3">
+              <i data-lucide="calendar-range" class="w-5 h-5"></i>
+              <span>Calendar & Export</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 opacity-40"></i>
+          </button>
+        </nav>
+
+        <!-- Quick Clinic Directory Button -->
+        <div class="mt-6 px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Clinic Resources</div>
+        <button onclick="openTherapistModal()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="users" class="w-4 h-4 text-brand-600 dark:text-brand-500"></i>
+            <span>Therapist Roster</span>
+          </span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">14</span>
+        </button>
+      </div>
     </div>
-    <nav class="p-4 space-y-2 mt-16 md:mt-0">
-      <button onclick="changeTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors bg-teal-50 text-teal-700 font-semibold">
-        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
-      </button>
-      <button onclick="changeTab('book')" id="nav-book" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-        <i data-lucide="calendar-check" class="w-5 h-5"></i> New Booking
-      </button>
-      <button onclick="changeTab('leave')" id="nav-leave" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-        <i data-lucide="user-x" class="w-5 h-5"></i> Staff Leave
-      </button>
-      <button onclick="changeTab('calendar')" id="nav-calendar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-        <i data-lucide="calendar" class="w-5 h-5"></i> Calendar/Export
-      </button>
-    </nav>
+
+    <!-- Bottom Theme Customizer & Storage Status -->
+    <div class="p-4 space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50">
+      <!-- Theme & Appearance Switcher -->
+      <div class="bg-white dark:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-2xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="palette" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-500"></i>
+            Color Theme
+          </span>
+          <button onclick="toggleDarkMode()" class="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+            <i id="sidebar-dark-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span id="sidebar-dark-label">Dark</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="setColorTheme('emerald')" id="theme-btn-emerald" title="Emerald Teal" class="theme-swatch h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white ring-2 ring-offset-2 ring-teal-500 dark:ring-offset-slate-800 transition-transform hover:scale-105">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="setColorTheme('sapphire')" id="theme-btn-sapphire" title="Ocean Sapphire" class="theme-swatch h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center text-white opacity-80 hover:opacity-100 transition-transform hover:scale-105">
+          </button>
+          <button onclick="setColorTheme('orchid')" id="theme-btn-orchid" title="Royal Orchid" class="theme-swatch h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-white opacity-80 hover:opacity-100 transition-transform hover:scale-105">
+          </button>
+          <button onclick="setColorTheme('coral')" id="theme-btn-coral" title="Sunset Coral" class="theme-swatch h-7 rounded-lg bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center text-white opacity-80 hover:opacity-100 transition-transform hover:scale-105">
+          </button>
+        </div>
+      </div>
+
+      <!-- Connection Status Card -->
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/70">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+          <div class="truncate">
+            <div id="sync-status-title" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Local Storage Mode</div>
+            <div id="sync-status-sub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Saved on this browser</div>
+          </div>
+        </div>
+        <button onclick="syncDataManual()" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-slate-700 transition-colors" title="Refresh / Sync Now">
+          <i id="desktop-sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
   </aside>
 
-  <!-- Main Content Area -->
-  <main class="flex-1 overflow-y-auto pt-16 md:pt-0 print:pt-0 print:overflow-visible">
-    <div id="app-content" class="p-6 md:p-10 max-w-6xl mx-auto print:p-0 print:max-w-none">
-      <!-- Content injected by JavaScript -->
+  <!-- Main Workspace -->
+  <main class="flex-1 overflow-y-auto custom-scrollbar pt-16 lg:pt-0 print:pt-0 print:overflow-visible">
+    <!-- Official Print-Only Header -->
+    <div class="hidden print:block mb-6 pb-4 border-b-2 border-slate-900">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-black">PHYSIOTHERAPY UNIT • HOSPITAL SRI AMAN</h1>
+          <p class="text-sm font-medium text-slate-700">PhysioHSA Daily Clinical Appointment Schedule • Sarawak, Malaysia</p>
+        </div>
+        <div class="text-right text-xs text-slate-600">
+          <div id="print-timestamp"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="app-content" class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto print:p-0 print:max-w-none">
+      <!-- Dynamic views injected here -->
     </div>
   </main>
 
-  <script>
-    // --- GOOGLE SHEETS SETUP ---
-    // STEP 5: PASTE YOUR GOOGLE WEB APP URL RIGHT HERE BETWEEN THE QUOTES!
-    // Example: const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQCl-3pVAw5RI42FolZ_mAYuN4J1XDakc9ZJsvWoBHgtK3vuFzKkPOjt6WErmx3lW9cA/exec'; 
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0 print:hidden"></div>
 
-    // --- MOCK DATA & CONSTANTS ---
+  <!-- Modal Backdrop & Container -->
+  <div id="modal-overlay" onclick="closeModal(event)" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+    <div id="modal-box" onclick="event.stopPropagation()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] overflow-hidden flex flex-col view-animate">
+      <!-- Dynamic Modal Content -->
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GOOGLE SHEETS CLOUD DATABASE SETUP
+    // =========================================================================
+    // INSTRUCTIONS:
+    // 1. Deploy your Google Apps Script Web App with "Who has access: Anyone".
+    // 2. Paste your Web App URL inside the quotes below (e.g., 'https://script.google.com/macros/s/.../exec').
+    // 3. If left empty (''), the app automatically saves data to your browser's Local Storage!
+    const GOOGLE_SCRIPT_URL = ''; 
+
+    // =========================================================================
+    // MALAYSIA & SARAWAK PUBLIC HOLIDAYS (2024 - 2027)
+    // =========================================================================
     const MALAYSIA_HOLIDAYS = {
-      '2024-01-01': "New Year's Day", '2024-02-10': "Chinese New Year", '2024-02-11': "Chinese New Year (Day 2)",
-      '2024-04-10': "Hari Raya Aidilfitri", '2024-04-11': "Hari Raya Aidilfitri (Day 2)", '2024-05-01': "Labour Day",
-      '2024-05-22': "Wesak Day", '2024-06-03': "Agong's Birthday", '2024-06-17': "Hari Raya Haji",
-      '2024-07-07': "Awal Muharram", '2024-08-31': "National Day", '2024-09-16': "Malaysia Day / Prophet Muhammad's Birthday",
-      '2024-10-31': "Deepavali", '2024-12-25': "Christmas Day",
+      // 2024
+      '2024-01-01': "New Year's Day",
+      '2024-02-10': "Chinese New Year",
+      '2024-02-11': "Chinese New Year (Day 2)",
+      '2024-03-29': "Good Friday (Sarawak)",
+      '2024-04-10': "Hari Raya Aidilfitri",
+      '2024-04-11': "Hari Raya Aidilfitri (Day 2)",
+      '2024-05-01': "Labour Day",
+      '2024-05-22': "Wesak Day",
+      '2024-06-01': "Hari Gawai Dayak",
+      '2024-06-02': "Hari Gawai Dayak (Day 2)",
+      '2024-06-03': "Agong's Birthday / Gawai Holiday",
+      '2024-06-17': "Hari Raya Haji",
+      '2024-07-07': "Awal Muharram",
+      '2024-07-22': "Sarawak Independence Day",
+      '2024-08-31': "National Day (Merdeka)",
+      '2024-09-16': "Malaysia Day / Prophet Muhammad's Birthday",
+      '2024-10-12': "Sarawak Governor's Birthday",
+      '2024-10-31': "Deepavali",
+      '2024-12-25': "Christmas Day",
       // 2025
-      '2025-01-01': "New Year's Day", '2025-01-29': "Chinese New Year", '2025-01-30': "Chinese New Year (Day 2)",
-      '2025-03-31': "Hari Raya Aidilfitri", '2025-04-01': "Hari Raya Aidilfitri (Day 2)", '2025-05-01': "Labour Day",
-      '2025-05-12': "Wesak Day", '2025-06-02': "Agong's Birthday", '2025-06-06': "Hari Raya Haji",
-      '2025-06-27': "Awal Muharram", '2025-08-31': "National Day", '2025-09-05': "Prophet Muhammad's Birthday",
-      '2025-09-16': "Malaysia Day", '2025-10-20': "Deepavali", '2025-12-25': "Christmas Day",
+      '2025-01-01': "New Year's Day",
+      '2025-01-29': "Chinese New Year",
+      '2025-01-30': "Chinese New Year (Day 2)",
+      '2025-03-31': "Hari Raya Aidilfitri",
+      '2025-04-01': "Hari Raya Aidilfitri (Day 2)",
+      '2025-04-18': "Good Friday (Sarawak)",
+      '2025-05-01': "Labour Day",
+      '2025-05-12': "Wesak Day",
+      '2025-06-01': "Hari Gawai Dayak",
+      '2025-06-02': "Agong's Birthday / Hari Gawai Dayak (Day 2)",
+      '2025-06-06': "Hari Raya Haji",
+      '2025-06-27': "Awal Muharram",
+      '2025-07-22': "Sarawak Independence Day",
+      '2025-08-31': "National Day (Merdeka)",
+      '2025-09-05': "Prophet Muhammad's Birthday",
+      '2025-09-16': "Malaysia Day",
+      '2025-10-11': "Sarawak Governor's Birthday",
+      '2025-10-20': "Deepavali",
+      '2025-12-25': "Christmas Day",
       // 2026
-      '2026-01-01': "New Year's Day", '2026-02-17': "Chinese New Year", '2026-02-18': "Chinese New Year (Day 2)",
-      '2026-03-20': "Hari Raya Aidilfitri", '2026-03-21': "Hari Raya Aidilfitri (Day 2)", '2026-05-01': "Labour Day",
-      '2026-05-27': "Hari Raya Haji", '2026-05-31': "Wesak Day", '2026-06-01': "Agong's Birthday",
-      '2026-06-17': "Awal Muharram", '2026-08-26': "Prophet Muhammad's Birthday", '2026-08-31': "National Day",
-      '2026-09-16': "Malaysia Day", '2026-11-08': "Deepavali", '2026-12-25': "Christmas Day"
+      '2026-01-01': "New Year's Day",
+      '2026-02-17': "Chinese New Year",
+      '2026-02-18': "Chinese New Year (Day 2)",
+      '2026-03-20': "Hari Raya Aidilfitri",
+      '2026-03-21': "Hari Raya Aidilfitri (Day 2)",
+      '2026-04-03': "Good Friday (Sarawak)",
+      '2026-05-01': "Labour Day",
+      '2026-05-27': "Hari Raya Haji",
+      '2026-05-31': "Wesak Day",
+      '2026-06-01': "Hari Gawai Dayak / Agong's Birthday",
+      '2026-06-02': "Hari Gawai Dayak (Day 2)",
+      '2026-06-17': "Awal Muharram",
+      '2026-07-22': "Sarawak Independence Day",
+      '2026-08-26': "Prophet Muhammad's Birthday",
+      '2026-08-31': "National Day (Merdeka)",
+      '2026-09-16': "Malaysia Day",
+      '2026-10-10': "Sarawak Governor's Birthday",
+      '2026-11-08': "Deepavali",
+      '2026-12-25': "Christmas Day",
+      // 2027
+      '2027-01-01': "New Year's Day",
+      '2027-02-06': "Chinese New Year",
+      '2027-02-07': "Chinese New Year (Day 2)",
+      '2027-03-10': "Hari Raya Aidilfitri",
+      '2027-03-11': "Hari Raya Aidilfitri (Day 2)",
+      '2027-03-26': "Good Friday (Sarawak)",
+      '2027-05-01': "Labour Day",
+      '2027-05-17': "Hari Raya Haji",
+      '2027-05-20': "Wesak Day",
+      '2027-06-01': "Hari Gawai Dayak",
+      '2027-06-02': "Hari Gawai Dayak (Day 2)",
+      '2027-06-06': "Awal Muharram",
+      '2027-06-07': "Agong's Birthday",
+      '2027-07-22': "Sarawak Independence Day",
+      '2027-08-15': "Prophet Muhammad's Birthday",
+      '2027-08-31': "National Day (Merdeka)",
+      '2027-09-16': "Malaysia Day",
+      '2027-10-09': "Sarawak Governor's Birthday",
+      '2027-10-28': "Deepavali",
+      '2027-12-25': "Christmas Day"
     };
 
+    // =========================================================================
+    // TREATMENT UNITS & COLOR-CODED VISUAL METADATA
+    // =========================================================================
     const INITIAL_UNITS = [
-      'Electro 1', 'Electro 2', 'Hand Therapy', 'Paediatrics', 'Gym 1', 'Gym 2', 'Women Health'
+      'Electro 1',
+      'Electro 2',
+      'Hand Therapy',
+      'Paediatrics',
+      'Gym 1',
+      'Gym 2',
+      'Women Health'
     ];
 
+    const UNIT_META = {
+      'Electro 1': {
+        icon: 'zap',
+        desc: 'Electrotherapy & Pain Modality',
+        badge: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 border-sky-200 dark:border-sky-500/30',
+        cardBorder: 'border-l-sky-500',
+        iconBox: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300',
+        ringActive: 'ring-2 ring-sky-500 border-sky-500 bg-sky-50/70 dark:bg-sky-500/15',
+        dot: 'bg-sky-500'
+      },
+      'Electro 2': {
+        icon: 'radio',
+        desc: 'Ultrasound & TENS Therapy',
+        badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30',
+        cardBorder: 'border-l-indigo-500',
+        iconBox: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300',
+        ringActive: 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15',
+        dot: 'bg-indigo-500'
+      },
+      'Hand Therapy': {
+        icon: 'hand',
+        desc: 'Fine Motor & Upper Limb Rehab',
+        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border-amber-200 dark:border-amber-500/30',
+        cardBorder: 'border-l-amber-500',
+        iconBox: 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300',
+        ringActive: 'ring-2 ring-amber-500 border-amber-500 bg-amber-50/70 dark:bg-amber-500/15',
+        dot: 'bg-amber-500'
+      },
+      'Paediatrics': {
+        icon: 'smile',
+        desc: 'Child Development & Mobility',
+        badge: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300 border-rose-200 dark:border-rose-500/30',
+        cardBorder: 'border-l-rose-500',
+        iconBox: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300',
+        ringActive: 'ring-2 ring-rose-500 border-rose-500 bg-rose-50/70 dark:bg-rose-500/15',
+        dot: 'bg-rose-500'
+      },
+      'Gym 1': {
+        icon: 'dumbbell',
+        desc: 'Strength & Musculoskeletal Gym',
+        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30',
+        cardBorder: 'border-l-emerald-500',
+        iconBox: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
+        ringActive: 'ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/15',
+        dot: 'bg-emerald-500'
+      },
+      'Gym 2': {
+        icon: 'activity',
+        desc: 'Neuro, Balance & Gait Rehab',
+        badge: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300 border-teal-200 dark:border-teal-500/30',
+        cardBorder: 'border-l-teal-500',
+        iconBox: 'bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300',
+        ringActive: 'ring-2 ring-teal-500 border-teal-500 bg-teal-50/70 dark:bg-teal-500/15',
+        dot: 'bg-teal-500'
+      },
+      'Women Health': {
+        icon: 'heart-handshake',
+        desc: 'Pelvic Floor & Maternal Care',
+        badge: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 border-purple-200 dark:border-purple-500/30',
+        cardBorder: 'border-l-purple-500',
+        iconBox: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300',
+        ringActive: 'ring-2 ring-purple-500 border-purple-500 bg-purple-50/70 dark:bg-purple-500/15',
+        dot: 'bg-purple-500'
+      }
+    };
+
+    // =========================================================================
+    // CLINIC THERAPISTS ROSTER (EXACT 14 THERAPISTS)
+    // =========================================================================
     const THERAPISTS = [
-      { id: 't1', name: 'TIFFANY LAU SIEW TING' }, { id: 't2', name: 'KAMARUD BIN WASLI' },
-      { id: 't3', name: 'MUHAMMAD SIDDIQ' }, { id: 't4', name: 'SYLVIA LEE' },
-      { id: 't5', name: 'KONG CHAI LEE' }, { id: 't6', name: 'LIYANA NABILA BINTI AG ABDUL LATIP' },
-      { id: 't7', name: 'LIU WENNIE' }, { id: 't8', name: 'ZEFRI BIN NOH' },
-      { id: 't9', name: "JUNAIMA BINTI JA'AFAR" }, { id: 't10', name: 'SAIFUL RAMLI' },
-      { id: 't11', name: 'HAJARAH BINTI ALI' }, { id: 't12', name: 'ELIESER ANAK ANGKIN' },
-      { id: 't13', name: 'MARIE MONICA ANAK NYOHIM' }, { id: 't14', name: 'MOHD ZULAKMAL BIN YAKUP' }
+      { id: 't1', name: 'TIFFANY LAU SIEW TING', color: 'bg-teal-500' },
+      { id: 't2', name: 'KAMARUD BIN WASLI', color: 'bg-blue-500' },
+      { id: 't3', name: 'MUHAMMAD SIDDIQ', color: 'bg-indigo-500' },
+      { id: 't4', name: 'SYLVIA LEE', color: 'bg-rose-500' },
+      { id: 't5', name: 'KONG CHAI LEE', color: 'bg-amber-500' },
+      { id: 't6', name: 'LIYANA NABILA BINTI AG ABDUL LATIP', color: 'bg-purple-500' },
+      { id: 't7', name: 'LIU WENNIE', color: 'bg-emerald-500' },
+      { id: 't8', name: 'ZEFRI BIN NOH', color: 'bg-cyan-600' },
+      { id: 't9', name: "JUNAIMA BINTI JA'AFAR", color: 'bg-pink-500' },
+      { id: 't10', name: 'SAIFUL RAMLI', color: 'bg-sky-600' },
+      { id: 't11', name: 'HAJARAH BINTI ALI', color: 'bg-violet-500' },
+      { id: 't12', name: 'ELIESER ANAK ANGKIN', color: 'bg-orange-500' },
+      { id: 't13', name: 'MARIE MONICA ANAK NYOHIM', color: 'bg-fuchsia-500' },
+      { id: 't14', name: 'MOHD ZULAKMAL BIN YAKUP', color: 'bg-lime-600' }
     ];
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    // Standard operating hours: 8:00 AM - 5:00 PM (13:00 - 14:00 skipped for rest break)
+    const MORNING_SLOTS = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
+    const AFTERNOON_SLOTS = ['14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+    const STANDARD_SLOTS = [...MORNING_SLOTS, ...AFTERNOON_SLOTS];
 
-    const STANDARD_SLOTS = [
-      '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
-      '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'
+    // =========================================================================
+    // DATE & FORMATTING HELPERS
+    // =========================================================================
+    function padZero(num) {
+      return num.toString().padStart(2, '0');
+    }
+
+    function formatDateString(dateObj) {
+      return `${dateObj.getFullYear()}-${padZero(dateObj.getMonth() + 1)}-${padZero(dateObj.getDate())}`;
+    }
+
+    function getNextWorkingDateString(baseDate) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      while (d.getDay() === 0 || d.getDay() === 6) {
+        d.setDate(d.getDate() + 1);
+      }
+      return formatDateString(d);
+    }
+
+    const todayStr = formatDateString(new Date());
+    const defaultBookingDateStr = getNextWorkingDateString(new Date());
+
+    // Realistic demo bookings seeded only when GOOGLE_SCRIPT_URL is empty and localStorage is fresh
+    const SAMPLE_BOOKINGS = [
+      { id: 'b1', date: defaultBookingDateStr, time: '08:30', patientName: ' Jackson Anak Bantin', patientPhone: '013-8824190', patientIC: '5421', caseType: 'New Case', therapistId: 't1', unit: 'Electro 1', status: 'Arrived' },
+      { id: 'b2', date: defaultBookingDateStr, time: '09:30', patientName: 'Siti Nurhaliza Binti Mahmud', patientPhone: '019-8142230', patientIC: '7812', caseType: 'Old Case', therapistId: 't3', unit: 'Hand Therapy', status: 'Confirmed' },
+      { id: 'b3', date: defaultBookingDateStr, time: '11:00', patientName: 'Wong Wei Ming', patientPhone: '016-8503319', patientIC: '3309', caseType: 'Old Case', therapistId: 't4', unit: 'Gym 1', status: 'Scheduled' },
+      { id: 'b4', date: defaultBookingDateStr, time: '14:30', patientName: 'Evelyn Anak Nyandang', patientPhone: '014-5921088', patientIC: '6104', caseType: 'New Case', therapistId: 't6', unit: 'Women Health', status: 'Scheduled' }
     ];
 
-    // --- APPLICATION STATE ---
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
     let activeTab = 'dashboard';
     let isMobileMenuOpen = false;
-    let bookings = []; // Start empty when loading from live database
+    let bookings = [];
     let isLoading = false;
-    let successMsg = false;
+    let currentTheme = localStorage.getItem('physio_theme') || 'emerald';
+    let isDarkMode = localStorage.getItem('physio_dark') === 'true';
 
-    // Booking Form State
+    // Dashboard Filter State
+    let dashFilter = {
+      search: '',
+      pill: 'All', // 'All', 'New Case', 'Old Case', 'Arrived', 'Pending'
+      unit: 'All'
+    };
+
+    // New Booking Form State
     let bookForm = {
-      date: todayStr,
+      date: defaultBookingDateStr,
       unit: INITIAL_UNITS[0],
       therapistId: THERAPISTS[0].id,
       patientName: '',
       patientPhone: '',
       patientIC: '',
       caseType: 'New Case',
-      time: ''
+      time: '',
+      showFullSlots: false
     };
 
-    // Leave Form State
-    let leaveForm = {
-      date: todayStr,
-      therapistId: THERAPISTS[0].id,
-      reason: 'Annual Leave'
-    };
-    let leaveSuccessMsg = false;
-
-    // Calendar State
+    // Calendar View State
     let currentDate = new Date();
     let selectedUnit = 'All';
+    let selectedCalendarTherapist = 'All';
+    let calendarSearch = '';
+    let calendarViewMode = 'timeline'; // 'timeline' | 'board'
 
-    // --- UTILITIES ---
-    function padZero(num) { return num.toString().padStart(2, '0'); }
-    
-    function formatDateString(dateObj) {
-      return `${dateObj.getFullYear()}-${padZero(dateObj.getMonth() + 1)}-${padZero(dateObj.getDate())}`;
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    function getTherapist(id) {
+      return THERAPISTS.find(item => item.id === id) || { id: 'unknown', name: 'Unknown Therapist', color: 'bg-slate-500' };
     }
 
     function getTherapistName(id) {
-      const t = THERAPISTS.find(t => t.id === id);
-      return t ? t.name : 'Unknown';
+      return getTherapist(id).name;
     }
 
-    // --- INITIALIZATION & DATA FETCHING ---
-    function initApp() {
-      // 1. Show the loading screen immediately when the page opens
-      isLoading = true;
-      renderApp(); 
+    function getInitials(name) {
+      if (!name) return 'PT';
+      const parts = name.trim().split(/\s+/).filter(w => !['BIN', 'BINTI', 'ANAK', 'AG'].includes(w.toUpperCase()));
+      if (parts.length === 0) return name.substring(0, 2).toUpperCase();
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
 
+    function getUnitMeta(unitName) {
+      return UNIT_META[unitName] || UNIT_META['Electro 1'];
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatFriendlyDate(yyyyMmDd) {
+      if (!yyyyMmDd) return '-';
+      const [y, m, d] = yyyyMmDd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function normalizeTime(rawTime) {
+      if (!rawTime) return '';
+      const str = String(rawTime).trim();
+      if (str.includes('T')) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          return `${padZero(d.getHours())}:${padZero(d.getMinutes())}`;
+        }
+      }
+      const match = str.match(/^(\d{1,2}):(\d{2})/);
+      if (match) {
+        return `${padZero(parseInt(match[1], 10))}:${match[2]}`;
+      }
+      return str;
+    }
+
+    function normalizeDate(rawDate) {
+      if (!rawDate) return '';
+      const str = String(rawDate).trim();
+      if (str.includes('T')) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          return formatDateString(d);
+        }
+      }
+      return String(rawDate).substring(0, 10);
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION ENGINE (NO ALERT() CALLS)
+    // =========================================================================
+    function showToast(title, message = '', type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100',
+        info: 'border-sky-200 dark:border-sky-500/30 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100',
+        warning: 'border-amber-200 dark:border-amber-500/30 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+      };
+      const iconMap = {
+        success: '<div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>',
+        info: '<div class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>',
+        warning: '<div class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border shadow-lg view-animate ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        ${iconMap[type] || iconMap.success}
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-bold leading-snug">${escapeHTML(title)}</p>
+          ${message ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${escapeHTML(message)}</p>` : ''}
+        </div>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
+    }
+
+    // =========================================================================
+    // THEME & DARK MODE ENGINE
+    // =========================================================================
+    function applyThemePreferences() {
+      document.body.setAttribute('data-theme', currentTheme);
+      const htmlEl = document.documentElement;
+      if (isDarkMode) {
+        htmlEl.classList.add('dark');
+        htmlEl.classList.remove('light');
+      } else {
+        htmlEl.classList.remove('dark');
+        htmlEl.classList.add('light');
+      }
+
+      // Update dark mode icons & labels
+      const darkIconName = isDarkMode ? 'sun' : 'moon';
+      const darkLabelText = isDarkMode ? 'Light' : 'Dark';
+      const sIcon = document.getElementById('sidebar-dark-icon');
+      const mIcon = document.getElementById('mobile-dark-icon');
+      const sLabel = document.getElementById('sidebar-dark-label');
+      if (sIcon) sIcon.setAttribute('data-lucide', darkIconName);
+      if (mIcon) mIcon.setAttribute('data-lucide', darkIconName);
+      if (sLabel) sLabel.textContent = darkLabelText;
+
+      // Update swatch rings
+      const themes = ['emerald', 'sapphire', 'orchid', 'coral'];
+      const ringColors = {
+        emerald: 'ring-teal-500',
+        sapphire: 'ring-blue-500',
+        orchid: 'ring-violet-500',
+        coral: 'ring-rose-500'
+      };
+      themes.forEach(t => {
+        const btn = document.getElementById(`theme-btn-${t}`);
+        if (!btn) return;
+        btn.className = `theme-swatch h-7 rounded-lg flex items-center justify-center text-white transition-transform hover:scale-105 ` +
+          (t === 'emerald' ? 'bg-gradient-to-br from-teal-500 to-emerald-600 ' :
+           t === 'sapphire' ? 'bg-gradient-to-br from-blue-500 to-cyan-600 ' :
+           t === 'orchid' ? 'bg-gradient-to-br from-violet-500 to-fuchsia-600 ' :
+           'bg-gradient-to-br from-rose-500 to-orange-500 ') +
+          (t === currentTheme ? `ring-2 ring-offset-2 ${ringColors[t]} dark:ring-offset-slate-800 opacity-100` : 'opacity-75 hover:opacity-100');
+        btn.innerHTML = t === currentTheme ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : '';
+      });
+
+      lucide.createIcons();
+    }
+
+    function setColorTheme(themeName) {
+      currentTheme = themeName;
+      localStorage.setItem('physio_theme', themeName);
+      applyThemePreferences();
+      const labels = { emerald: 'Emerald Teal', sapphire: 'Ocean Sapphire', orchid: 'Royal Orchid', coral: 'Sunset Coral' };
+      showToast(`Theme: ${labels[themeName]}`, 'Clinic interface colors updated.', 'info');
+    }
+
+    function toggleDarkMode() {
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('physio_dark', String(isDarkMode));
+      applyThemePreferences();
+    }
+
+    // =========================================================================
+    // LIVE CLOCK & CONNECTION BADGE
+    // =========================================================================
+    function updateLiveClock() {
+      const clockEl = document.getElementById('live-hero-clock');
+      const printTs = document.getElementById('print-timestamp');
+      const now = new Date();
+      if (clockEl) {
+        clockEl.textContent = now.toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (printTs) {
+        printTs.textContent = 'Printed: ' + now.toLocaleString('en-MY');
+      }
+    }
+
+    function updateConnectionBadge() {
+      const dot = document.getElementById('sync-status-dot');
+      const title = document.getElementById('sync-status-title');
+      const sub = document.getElementById('sync-status-sub');
+      const todayBadge = document.getElementById('sidebar-today-badge');
+
+      if (todayBadge) {
+        const count = bookings.filter(b => b.date === todayStr).length;
+        todayBadge.textContent = count;
+      }
+
+      if (!dot || !title || !sub) return;
       if (GOOGLE_SCRIPT_URL) {
-        // Load from Internet (Google Sheets)
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0';
+        title.textContent = 'Cloud Connected';
+        sub.textContent = 'Google Sheets Live Sync';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 flex-shrink-0';
+        title.textContent = 'Local Storage Mode';
+        sub.textContent = 'Saved on this device';
+      }
+    }
+
+    function setSyncSpinning(spinning) {
+      ['desktop-sync-icon', 'mobile-sync-icon', 'header-sync-icon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          if (spinning) el.classList.add('animate-spin');
+          else el.classList.remove('animate-spin');
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION & GOOGLE SHEETS / LOCAL STORAGE DATA SYNC
+    // =========================================================================
+    function fetchBookingsData(showNotification = false) {
+      if (GOOGLE_SCRIPT_URL) {
+        isLoading = true;
+        setSyncSpinning(true);
+        if (!showNotification) renderApp();
+
+        // SMART FIX: Cache-busting timestamp ensures fresh Google Sheets rows on every refresh
         const fetchUrl = GOOGLE_SCRIPT_URL + (GOOGLE_SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
         
         fetch(fetchUrl)
@@ -192,80 +804,201 @@
           .then(data => {
             if (Array.isArray(data)) {
               bookings = data.map(b => {
-                let cleanDate = b.date ? String(b.date).substring(0, 10) : '';
+                let cleanDate = b.date ? normalizeDate(b.date) : '';
+                let cleanTime = b.time ? normalizeTime(b.time) : '';
                 return {
                   ...b,
-                  date: cleanDate,
+                  id: b.id || ('b' + Math.random().toString(36).substr(2, 9)),
+                  date: String(cleanDate).substring(0, 10),
+                  time: cleanTime,
+                  patientName: b.patientName ? String(b.patientName).trim() : '',
+                  patientPhone: b.patientPhone ? String(b.patientPhone).trim() : '',
+                  patientIC: b.patientIC !== undefined ? String(b.patientIC).trim() : '',
                   caseType: b.caseType || b.casetype || 'New Case',
-                  therapistId: b.therapistId || b.therapistID || 't1' 
+                  therapistId: b.therapistId || b.therapistID || 't1',
+                  unit: b.unit || INITIAL_UNITS[0],
+                  status: b.status || 'Scheduled'
                 };
-              }).filter(b => b.date && b.time); 
+              }).filter(b => b.date && b.time);
             }
-            // 2. Hide loading screen and show app data
             isLoading = false;
+            setSyncSpinning(false);
+            updateConnectionBadge();
             renderApp();
+            if (showNotification) {
+              showToast('Cloud Data Synced', `Loaded ${bookings.length} appointments from Google Sheets.`, 'success');
+            }
           })
           .catch(err => {
             console.error("Error fetching from Google Sheets:", err);
             isLoading = false;
+            setSyncSpinning(false);
             renderApp();
+            if (showNotification) {
+              showToast('Sync Warning', 'Could not reach Google Sheets. Showing current session data.', 'warning');
+            }
           });
       } else {
-        // Fallback: Load from Local Storage if no URL is provided
         const savedBookings = localStorage.getItem('physio_bookings');
         if (savedBookings) {
           try {
             bookings = JSON.parse(savedBookings);
           } catch (e) {
             console.error("Failed to parse local storage data:", e);
+            bookings = [...SAMPLE_BOOKINGS];
           }
+        } else {
+          bookings = [...SAMPLE_BOOKINGS];
+          localStorage.setItem('physio_bookings', JSON.stringify(bookings));
         }
-        isLoading = false;
+        updateConnectionBadge();
         renderApp();
+        if (showNotification) {
+          showToast('Local Storage Refreshed', `${bookings.length} appointments loaded from browser storage.`, 'info');
+        }
       }
     }
 
-    // --- EVENT HANDLERS ---
+    function syncDataManual() {
+      fetchBookingsData(true);
+    }
+
+    function initApp() {
+      applyThemePreferences();
+      updateConnectionBadge();
+      fetchBookingsData(false);
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+    }
+
+    // =========================================================================
+    // NAVIGATION & INTERACTIVE ACTIONS
+    // =========================================================================
     function toggleMobileMenu() {
       isMobileMenuOpen = !isMobileMenuOpen;
       const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
       const icon = document.getElementById('mobile-menu-icon');
       if (isMobileMenuOpen) {
         sidebar.classList.remove('-translate-x-full');
-        icon.setAttribute('data-lucide', 'x');
+        backdrop.classList.remove('hidden');
+        if (icon) icon.setAttribute('data-lucide', 'x');
       } else {
         sidebar.classList.add('-translate-x-full');
-        icon.setAttribute('data-lucide', 'menu');
+        backdrop.classList.add('hidden');
+        if (icon) icon.setAttribute('data-lucide', 'menu');
       }
       lucide.createIcons();
     }
 
     function changeTab(tabId) {
       activeTab = tabId;
-      isMobileMenuOpen = false;
-      document.getElementById('sidebar').classList.add('-translate-x-full');
-      document.getElementById('mobile-menu-icon').setAttribute('data-lucide', 'menu');
+      if (isMobileMenuOpen) toggleMobileMenu();
       
-      // Update sidebar styling
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-teal-50', 'text-teal-700', 'font-semibold');
-        btn.classList.add('text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900');
+        btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white font-medium';
       });
       const activeBtn = document.getElementById(`nav-${tabId}`);
       if (activeBtn) {
-        activeBtn.classList.add('bg-teal-50', 'text-teal-700', 'font-semibold');
-        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900');
+        activeBtn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-bold shadow-xs';
       }
       
       renderApp();
     }
 
+    // Jump straight from an empty Calendar slot to a pre-filled New Booking form
+    function quickBookSlot(dateStr, timeStr, unitName) {
+      bookForm.date = dateStr;
+      if (unitName && unitName !== 'All') {
+        bookForm.unit = unitName;
+      }
+      // Pick the first therapist who is free at that date & time if current therapist is busy
+      const currentBusy = bookings.some(b => b.date === dateStr && b.time === timeStr && b.therapistId === bookForm.therapistId);
+      if (currentBusy) {
+        const freeTherapist = THERAPISTS.find(t => !bookings.some(b => b.date === dateStr && b.time === timeStr && b.therapistId === t.id));
+        if (freeTherapist) bookForm.therapistId = freeTherapist.id;
+      }
+      bookForm.time = timeStr;
+      changeTab('book');
+      showToast('Slot Pre-Selected', `${formatFriendlyDate(dateStr)} at ${timeStr} ready to book.`, 'info');
+    }
+
+    // =========================================================================
+    // DASHBOARD FILTER HANDLERS (CONTINUOUS SEARCH WITHOUT FOCUS LOSS)
+    // =========================================================================
+    function handleDashSearchInput(val) {
+      dashFilter.search = val;
+      const listContainer = document.getElementById('dashboard-schedule-list');
+      if (listContainer) {
+        listContainer.innerHTML = buildDashboardRowsHTML();
+        lucide.createIcons();
+      }
+    }
+
+    function setDashPill(pill) {
+      dashFilter.pill = pill;
+      renderApp();
+    }
+
+    function toggleDashUnitFilter(unitName) {
+      dashFilter.unit = (dashFilter.unit === unitName) ? 'All' : unitName;
+      renderApp();
+    }
+
+    function markArrived(bookingId, event) {
+      if (event) event.stopPropagation();
+      const idx = bookings.findIndex(b => b.id === bookingId);
+      if (idx !== -1) {
+        const wasArrived = bookings[idx].status === 'Arrived';
+        bookings[idx].status = wasArrived ? 'Scheduled' : 'Arrived';
+        if (!GOOGLE_SCRIPT_URL) {
+          localStorage.setItem('physio_bookings', JSON.stringify(bookings));
+        }
+        renderApp();
+        showToast(
+          wasArrived ? 'Check-in Reverted' : 'Patient Checked In',
+          `${bookings[idx].patientName} marked as ${bookings[idx].status}.`,
+          wasArrived ? 'info' : 'success'
+        );
+      }
+    }
+
+    // =========================================================================
+    // NEW BOOKING HANDLERS (CRITICAL CONTINUOUS TYPING FIX)
+    // =========================================================================
+    // Updates state, submit button disabled state, and live ticket text nodes directly
+    // via getElementById WITHOUT re-rendering the form DOM so cursor focus is never lost!
+    function updateLiveTicketAndButton() {
+      const submitBtn = document.getElementById('confirm-booking-btn');
+      const isReady = Boolean(
+        bookForm.date &&
+        bookForm.therapistId &&
+        bookForm.time &&
+        bookForm.patientName.trim() &&
+        bookForm.patientPhone.trim() &&
+        bookForm.patientIC.trim()
+      );
+      if (submitBtn) submitBtn.disabled = !isReady;
+
+      const tName = document.getElementById('ticket-patient-name');
+      const tPhone = document.getElementById('ticket-patient-phone');
+      const tIC = document.getElementById('ticket-patient-ic');
+      if (tName) tName.textContent = bookForm.patientName.trim() || 'Awaiting Patient Name...';
+      if (tPhone) tPhone.textContent = bookForm.patientPhone.trim() || '—';
+      if (tIC) tIC.textContent = bookForm.patientIC.trim() ? `*${bookForm.patientIC.trim()}` : '—';
+    }
+
     function updateBookForm(field, value) {
       bookForm[field] = value;
-      // Only re-render the app if the field affects the available time slots
-      if (['date', 'unit', 'therapistId'].includes(field)) {
-        bookForm.time = ''; 
+      // Only re-render DOM when non-typing fields change
+      if (['date', 'unit', 'therapistId', 'caseType', 'showFullSlots'].includes(field)) {
+        if (['date', 'unit', 'therapistId'].includes(field)) {
+          bookForm.time = '';
+        }
         renderApp();
+      } else {
+        // Text inputs: patientName, patientPhone, patientIC -> NO DOM re-render!
+        updateLiveTicketAndButton();
       }
     }
 
@@ -276,308 +1009,720 @@
 
     async function submitBooking(event) {
       event.preventDefault();
-      if (!bookForm.date || !bookForm.therapistId || !bookForm.patientName || !bookForm.time || !bookForm.patientPhone || !bookForm.patientIC) return;
+      if (
+        !bookForm.date ||
+        !bookForm.therapistId ||
+        !bookForm.time ||
+        !bookForm.patientName.trim() ||
+        !bookForm.patientPhone.trim() ||
+        !bookForm.patientIC.trim()
+      ) {
+        return;
+      }
 
+      // Exact schema required for Google Sheets compatibility
       const newBooking = {
         id: 'b' + Math.random().toString(36).substr(2, 9),
-        ...bookForm,
+        date: bookForm.date,
+        time: bookForm.time,
+        patientName: bookForm.patientName.trim(),
+        patientPhone: bookForm.patientPhone.trim(),
+        patientIC: bookForm.patientIC.trim(),
+        caseType: bookForm.caseType,
+        therapistId: bookForm.therapistId,
+        unit: bookForm.unit,
         status: 'Scheduled'
       };
 
-      // Add booking to UI instantly
       bookings.push(newBooking);
+      updateConnectionBadge();
       
-      // Save data based on setup
       if (GOOGLE_SCRIPT_URL) {
         try {
           fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors', 
+            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(newBooking)
-          }).catch(err => console.error("Error sending to Sheets:", err));
+          }).catch(err => console.error("Error sending to Google Sheets:", err));
         } catch (error) {
           console.error("Error saving to Google Sheets:", error);
         }
       } else {
-        // Save to Local Storage if URL isn't set
         localStorage.setItem('physio_bookings', JSON.stringify(bookings));
       }
       
-      // Reset form
+      // Reset patient fields & selected slot
       bookForm.patientName = '';
       bookForm.patientPhone = '';
       bookForm.patientIC = '';
       bookForm.time = '';
       bookForm.caseType = 'New Case';
       
-      successMsg = true;
       renderApp();
-      
-      setTimeout(() => {
-        successMsg = false;
-        renderApp();
-      }, 3000);
+      showToast(
+        'Appointment Confirmed!',
+        `${newBooking.patientName} booked for ${formatFriendlyDate(newBooking.date)} at ${newBooking.time} (${newBooking.unit}).`,
+        'success'
+      );
     }
 
-    function updateLeaveForm(field, value) {
-      leaveForm[field] = value;
-      renderApp();
-    }
-
-    async function submitLeave(event) {
-      event.preventDefault();
-      if (!leaveForm.date || !leaveForm.therapistId || !leaveForm.reason) return;
-
-      const newBlock = {
-        id: 'blk' + Math.random().toString(36).substr(2, 9),
-        date: leaveForm.date,
-        unit: 'N/A', // Doesn't matter for leave
-        therapistId: leaveForm.therapistId,
-        patientName: `[BLOCKED] ${leaveForm.reason}`,
-        patientPhone: '-',
-        patientIC: '-',
-        caseType: 'Leave',
-        time: 'ALL DAY',
-        status: 'Blocked'
-      };
-
-      bookings.push(newBlock);
-      
-      if (GOOGLE_SCRIPT_URL) {
-        try {
-          fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors', 
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(newBlock)
-          }).catch(err => console.error("Error sending to Sheets:", err));
-        } catch (error) {
-          console.error("Error saving to Google Sheets:", error);
-        }
-      } else {
-        localStorage.setItem('physio_bookings', JSON.stringify(bookings));
-      }
-      
-      leaveForm.reason = 'Annual Leave';
-      leaveSuccessMsg = true;
-      renderApp();
-      
-      setTimeout(() => {
-        leaveSuccessMsg = false;
-        renderApp();
-      }, 3000);
-    }
-
-    function deleteBooking(id) {
-      if(!confirm("Are you sure you want to permanently delete this record? This action cannot be undone.")) return;
-      
-      // Instantly remove from screen
-      bookings = bookings.filter(b => b.id !== id);
-      
-      if (GOOGLE_SCRIPT_URL) {
-        // Send delete command to Google Sheets
-        try {
-          fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors', 
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'delete', id: id }) // Tells Apps Script to delete
-          }).catch(err => console.error("Error sending delete to Sheets:", err));
-        } catch (error) {
-          console.error("Error deleting from Google Sheets:", error);
-        }
-      } else {
-        localStorage.setItem('physio_bookings', JSON.stringify(bookings));
-      }
-      
+    // =========================================================================
+    // CALENDAR & EXPORT HANDLERS
+    // =========================================================================
+    function nextDay() {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 1);
       renderApp();
     }
 
-    // Calendar Handlers
-    function nextDay() { currentDate.setDate(currentDate.getDate() + 1); renderApp(); }
-    function prevDay() { currentDate.setDate(currentDate.getDate() - 1); renderApp(); }
-    function goToToday() { currentDate = new Date(); renderApp(); }
+    function prevDay() {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 1);
+      renderApp();
+    }
+
+    function goToToday() {
+      currentDate = new Date();
+      renderApp();
+    }
+
     function handleDateSearch(val) {
       if (val) {
-        const [year, month, day] = val.split('-');
+        const [year, month, day] = val.split('-').map(Number);
         currentDate = new Date(year, month - 1, day);
         renderApp();
       }
     }
-    function updateCalendarUnit(val) { selectedUnit = val; renderApp(); }
+
+    function updateCalendarUnit(val) {
+      selectedUnit = val;
+      renderApp();
+    }
+
+    function updateCalendarTherapist(val) {
+      selectedCalendarTherapist = val;
+      renderApp();
+    }
+
+    function setCalendarViewMode(mode) {
+      calendarViewMode = mode;
+      renderApp();
+    }
+
+    function handleCalendarSearchInput(val) {
+      calendarSearch = val;
+      const bodyEl = document.getElementById('calendar-schedule-body');
+      if (bodyEl) {
+        bodyEl.innerHTML = buildCalendarBodyHTML();
+        lucide.createIcons();
+      }
+    }
 
     function exportToCSV() {
       const headers = ['Date', 'Time', 'Patient Name', 'Phone', 'IC (Last 4)', 'Case Type', 'Therapist', 'Unit', 'Status'];
+      const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
       const csvRows = [headers.join(',')];
       
       bookings.forEach(b => {
-        csvRows.push([b.date, b.time, b.patientName, b.patientPhone, b.patientIC, b.caseType, getTherapistName(b.therapistId), b.unit, b.status].join(','));
+        csvRows.push([
+          escapeCSV(b.date),
+          escapeCSV(b.time),
+          escapeCSV(b.patientName),
+          escapeCSV(b.patientPhone),
+          escapeCSV(b.patientIC),
+          escapeCSV(b.caseType),
+          escapeCSV(getTherapistName(b.therapistId)),
+          escapeCSV(b.unit),
+          escapeCSV(b.status)
+        ].join(','));
       });
 
       const csvString = csvRows.join('\n');
-      const blob = new Blob([csvString], { type: 'text/csv' });
+      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.setAttribute('hidden', '');
       a.setAttribute('href', url);
-      a.setAttribute('download', 'appointments_report.csv');
+      a.setAttribute('download', `PhysioHSA_Appointments_${todayStr}.csv`);
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+
+      showToast('CSV Report Exported', `Downloaded ${bookings.length} appointment records.`, 'success');
     }
 
-    function printPage() { window.print(); }
+    function printPage() {
+      updateLiveClock();
+      window.print();
+    }
 
-    // --- RENDERING LOGIC ---
+    // =========================================================================
+    // MODALS: APPOINTMENT DETAILS & THERAPIST ROSTER
+    // =========================================================================
+    function openBookingModal(bookingId) {
+      const b = bookings.find(item => item.id === bookingId);
+      if (!b) return;
+      const therapist = getTherapist(b.therapistId);
+      const uMeta = getUnitMeta(b.unit);
+      const isArrived = b.status === 'Arrived';
+
+      const modalBox = document.getElementById('modal-box');
+      modalBox.innerHTML = `
+        <div class="hero-gradient p-6 text-white flex items-start justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs">
+              <i data-lucide="${uMeta.icon}" class="w-3.5 h-3.5"></i> ${escapeHTML(b.unit)}
+            </span>
+            <h3 class="text-2xl font-extrabold mt-2">${escapeHTML(b.patientName)}</h3>
+            <p class="text-sm text-white/85 mt-0.5">Appointment ID: <span class="font-mono">${escapeHTML(b.id)}</span></p>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5 overflow-y-auto">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Date</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">${escapeHTML(formatFriendlyDate(b.date))}</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Session Time</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">${escapeHTML(b.time)} (30m)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Case Type</div>
+              <div class="text-sm font-bold mt-1 ${b.caseType === 'New Case' ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHTML(b.caseType)}</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Status</div>
+              <div class="text-sm font-bold mt-1 ${isArrived ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}">${escapeHTML(b.status)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Patient Identification & Contact</div>
+                <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">IC Ending: *${escapeHTML(b.patientIC)}</div>
+                <div class="text-xs font-medium text-brand-600 dark:text-brand-500 mt-0.5">📞 ${escapeHTML(b.patientPhone)}</div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl ${therapist.color} text-white font-extrabold text-sm flex items-center justify-center shadow-xs flex-shrink-0">
+                ${getInitials(therapist.name)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 dark:text-slate-400">Assigned Physiotherapist</div>
+                <div class="text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">${escapeHTML(therapist.name)}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Hospital Sri Aman</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="openCalendarOnDate('${escapeHTML(b.date)}')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4"></i> View in Daily Schedule
+          </button>
+          <div class="flex items-center gap-2.5">
+            <button onclick="markArrived('${escapeHTML(b.id)}'); openBookingModal('${escapeHTML(b.id)}');" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${isArrived ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'}">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              ${isArrived ? 'Undo Arrived Status' : 'Mark Patient Arrived'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openCalendarOnDate(yyyyMmDd) {
+      closeModal();
+      const [y, m, d] = yyyyMmDd.split('-').map(Number);
+      currentDate = new Date(y, m - 1, d);
+      changeTab('calendar');
+    }
+
+    function openTherapistModal() {
+      const modalBox = document.getElementById('modal-box');
+      const targetDate = activeTab === 'calendar' ? formatDateString(currentDate) : todayStr;
+
+      const rowsHTML = THERAPISTS.map(t => {
+        const countToday = bookings.filter(b => b.date === targetDate && b.therapistId === t.id).length;
+        const pct = Math.min(100, Math.round((countToday / STANDARD_SLOTS.length) * 100));
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between gap-3 hover:border-brand-500/40 transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${t.color} text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
+                ${getInitials(t.name)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHTML(t.name)}</div>
+                <div class="w-36 bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                  <div class="bg-brand-500 h-full rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${countToday > 0 ? 'bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">
+                ${countToday} session${countToday === 1 ? '' : 's'}
+              </span>
+              <button onclick="bookWithTherapist('${t.id}')" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-brand-600 dark:text-brand-400 transition-colors" title="Book with this therapist">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      modalBox.innerHTML = `
+        <div class="hero-gradient p-6 text-white flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">Physio Hospital Sri Aman</span>
+            <h3 class="text-2xl font-extrabold mt-1.5">Physiotherapist Roster</h3>
+            <p class="text-xs text-white/85 mt-0.5">Daily workload for ${formatFriendlyDate(targetDate)}</p>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${rowsHTML}
+        </div>
+      `;
+
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function bookWithTherapist(therapistId) {
+      closeModal();
+      bookForm.therapistId = therapistId;
+      bookForm.time = '';
+      changeTab('book');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // MASTER RENDERER
+    // =========================================================================
     function renderApp() {
       const container = document.getElementById('app-content');
-      
-      // Route to loading screen or selected tab
-      if (isLoading) {
-        container.innerHTML = getLoadingHTML();
-      } else if (activeTab === 'dashboard') {
+      if (!container) return;
+
+      updateConnectionBadge();
+
+      if (activeTab === 'dashboard') {
         container.innerHTML = getDashboardHTML();
       } else if (activeTab === 'book') {
         container.innerHTML = getBookingHTML();
-      } else if (activeTab === 'leave') {
-        container.innerHTML = getLeaveHTML();
       } else if (activeTab === 'calendar') {
         container.innerHTML = getCalendarHTML();
       }
       
       lucide.createIcons();
+      updateLiveClock();
     }
 
-    function getLoadingHTML() {
-      return `
-        <div class="flex flex-col items-center justify-center h-[60vh] animate-in fade-in duration-500">
-          <div class="w-16 h-16 border-4 border-slate-200 border-t-teal-600 rounded-full animate-spin mb-6 shadow-sm"></div>
-          <h2 class="text-2xl font-bold text-slate-800">Loading Data...</h2>
-          <p class="text-slate-500 mt-2 font-medium">Fetching the latest schedule from Google Sheets.</p>
-        </div>
-      `;
+    // =========================================================================
+    // TAB 1: DASHBOARD VIEW
+    // =========================================================================
+    function buildDashboardRowsHTML() {
+      const todayBookings = bookings.filter(b => b.date === todayStr);
+
+      if (isLoading) {
+        return `
+          <div class="p-12 text-center">
+            <i data-lucide="loader-2" class="w-8 h-8 mx-auto text-brand-600 animate-spin mb-3"></i>
+            <p class="font-semibold text-slate-700 dark:text-slate-200">Syncing live schedule from Google Sheets...</p>
+          </div>`;
+      }
+
+      const q = dashFilter.search.trim().toLowerCase();
+      const filtered = todayBookings.filter(b => {
+        if (dashFilter.unit !== 'All' && b.unit !== dashFilter.unit) return false;
+        if (dashFilter.pill === 'New Case' && b.caseType !== 'New Case') return false;
+        if (dashFilter.pill === 'Old Case' && b.caseType !== 'Old Case') return false;
+        if (dashFilter.pill === 'Arrived' && b.status !== 'Arrived') return false;
+        if (dashFilter.pill === 'Pending' && b.status === 'Arrived') return false;
+
+        if (q) {
+          const tName = getTherapistName(b.therapistId).toLowerCase();
+          const match =
+            b.patientName.toLowerCase().includes(q) ||
+            String(b.patientIC).toLowerCase().includes(q) ||
+            String(b.patientPhone).toLowerCase().includes(q) ||
+            b.unit.toLowerCase().includes(q) ||
+            tName.includes(q);
+          if (!match) return false;
+        }
+        return true;
+      }).sort((a, b) => a.time.localeCompare(b.time));
+
+      if (filtered.length === 0) {
+        return `
+          <div class="p-12 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="calendar-x" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">No matching appointments today</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+              ${todayBookings.length === 0 ? 'There are no sessions booked for today yet.' : 'Try clearing your unit or search filters to see all scheduled patients.'}
+            </p>
+            <button onclick="changeTab('book')" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Book New Patient
+            </button>
+          </div>
+        `;
+      }
+
+      return filtered.map(b => {
+        const therapist = getTherapist(b.therapistId);
+        const uMeta = getUnitMeta(b.unit);
+        const isArrived = b.status === 'Arrived';
+        return `
+          <div onclick="openBookingModal('${escapeHTML(b.id)}')" class="p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-4 hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-all cursor-pointer group">
+            <!-- Time Pill -->
+            <div class="flex items-center justify-between md:justify-start gap-3 md:w-28 flex-shrink-0">
+              <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-brand-50 dark:group-hover:bg-brand-500/20 text-slate-900 dark:text-white group-hover:text-brand-700 dark:group-hover:text-brand-200 font-extrabold text-base tracking-tight transition-colors">
+                ${escapeHTML(b.time)}
+              </div>
+              <span class="md:hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${uMeta.badge}">
+                <i data-lucide="${uMeta.icon}" class="w-3 h-3"></i> ${escapeHTML(b.unit)}
+              </span>
+            </div>
+
+            <!-- Patient, Case, Therapist, Unit Grid -->
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">${escapeHTML(b.patientName)}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">IC: <span class="font-semibold">*${escapeHTML(b.patientIC)}</span> • 📞 ${escapeHTML(b.patientPhone)}</p>
+              </div>
+
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${b.caseType === 'New Case' ? 'bg-blue-600' : 'bg-amber-600'}"></span>
+                  ${escapeHTML(b.caseType)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl ${therapist.color} text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
+                  ${getInitials(therapist.name)}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-none">Therapist</p>
+                  <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">${escapeHTML(therapist.name)}</p>
+                </div>
+              </div>
+
+              <div class="hidden md:block">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${uMeta.badge}">
+                  <i data-lucide="${uMeta.icon}" class="w-3.5 h-3.5"></i>
+                  ${escapeHTML(b.unit)}
+                </span>
+              </div>
+            </div>
+
+            <!-- Interactive Check-in Button -->
+            <div class="flex items-center justify-end gap-2 flex-shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
+              <button
+                onclick="markArrived('${escapeHTML(b.id)}', event)"
+                class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  isArrived
+                    ? 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-2xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 border border-transparent'
+                }"
+              >
+                <i data-lucide="${isArrived ? 'check-circle-2' : 'circle-dashed'}" class="w-4 h-4"></i>
+                <span>${isArrived ? 'Arrived ✓' : 'Check In'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function getDashboardHTML() {
-      const todayBookings = bookings.filter(b => b.date === todayStr && b.status !== 'Blocked');
-      const todayLeaves = bookings.filter(b => b.date === todayStr && b.status === 'Blocked');
-      let scheduleHTML = '';
+      const todayBookings = bookings.filter(b => b.date === todayStr);
+      const newCasesCount = todayBookings.filter(b => b.caseType === 'New Case').length;
+      const oldCasesCount = todayBookings.filter(b => b.caseType === 'Old Case').length;
+      const arrivedCount = todayBookings.filter(b => b.status === 'Arrived').length;
+      const arrivalRate = todayBookings.length > 0 ? Math.round((arrivedCount / todayBookings.length) * 100) : 0;
 
-      if (todayBookings.length === 0) {
-        scheduleHTML = `<div class="p-8 text-center text-slate-500">No appointments scheduled for today.</div>`;
-      } else {
-        const sorted = [...todayBookings].sort((a, b) => a.time.localeCompare(b.time));
-        scheduleHTML = sorted.map(b => `
-          <div class="p-6 flex flex-col md:flex-row md:items-center gap-4 hover:bg-slate-50 transition-colors">
-            <div class="flex-shrink-0 w-24 text-lg font-bold text-slate-900">${b.time}</div>
-            <div class="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <p class="text-sm text-slate-500">Patient</p>
-                <p class="font-medium text-slate-900">${b.patientName}</p>
-                <p class="text-xs text-slate-500">IC: *${b.patientIC} | 📞 ${b.patientPhone}</p>
+      const activeUnitsSet = new Set(todayBookings.map(b => b.unit));
+      const activeTherapistsSet = new Set(todayBookings.map(b => b.therapistId));
+      const todayHoliday = MALAYSIA_HOLIDAYS[todayStr];
+
+      // Unit Load Strip Cards
+      const unitCardsHTML = INITIAL_UNITS.map(u => {
+        const count = todayBookings.filter(b => b.unit === u).length;
+        const meta = getUnitMeta(u);
+        const isSelected = dashFilter.unit === u;
+        return `
+          <button
+            onclick="toggleDashUnitFilter('${escapeHTML(u)}')"
+            class="text-left p-3.5 rounded-2xl border transition-all hover:-translate-y-0.5 ${
+              isSelected
+                ? `${meta.ringActive} shadow-sm`
+                : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
+            }"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-8 h-8 rounded-xl ${meta.iconBox} flex items-center justify-center">
+                <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
               </div>
-              <div>
-                <p class="text-sm text-slate-500">Case Type</p>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium mt-1 ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">
-                  ${b.caseType}
-                </span>
-              </div>
-              <div>
-                <p class="text-sm text-slate-500">Therapist</p>
-                <p class="font-medium text-slate-900">${getTherapistName(b.therapistId)}</p>
-              </div>
-              <div>
-                <p class="text-sm text-slate-500">Unit</p>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 mt-1">
-                  ${b.unit}
-                </span>
-              </div>
+              <span class="text-lg font-extrabold text-slate-900 dark:text-white">${count}</span>
             </div>
-            <div class="flex-shrink-0 flex items-center gap-2">
-              <button class="flex items-center gap-1 text-sm font-medium text-teal-600 hover:text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg transition-colors">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Arrived
-              </button>
-              <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors rounded-lg" title="Delete Appointment">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        `).join('');
-      }
+            <div class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${escapeHTML(u)}</div>
+            <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">${count === 0 ? 'Clear' : `${count} booked`}</div>
+          </button>
+        `;
+      }).join('');
+
+      const pills = [
+        { id: 'All', label: 'All Sessions' },
+        { id: 'New Case', label: 'New Cases' },
+        { id: 'Old Case', label: 'Old Cases' },
+        { id: 'Arrived', label: 'Arrived' },
+        { id: 'Pending', label: 'Pending Arrival' }
+      ];
 
       return `
-        <div class="animate-in fade-in duration-500">
-          <header class="mb-8">
-            <h1 class="text-3xl font-bold text-slate-900">PhysioHSA Appointment Scheduler</h1>
-            <p class="text-slate-500 mt-1">Here's what's happening at the clinic today.</p>
-          </header>
+        <div class="view-animate space-y-6">
+          <!-- Colorful Hero Banner -->
+          <div class="hero-gradient rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-24 -bottom-16 w-44 h-44 rounded-full bg-black/10 blur-xl pointer-events-none"></div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
-              <div class="w-12 h-12 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center">
-                <i data-lucide="clock" class="w-6 h-6"></i>
-              </div>
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
-                <p class="text-sm font-medium text-slate-500">Today's Appointments</p>
-                <p class="text-2xl font-bold text-slate-900">${todayBookings.length}</p>
+                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-bold tracking-wide mb-3">
+                  <i data-lucide="hospital" class="w-3.5 h-3.5"></i>
+                  <span>PHYSIOTHERAPY UNIT • HOSPITAL SRI AMAN</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">PhysioHSA Clinical Dashboard</h1>
+                <p class="text-white/85 text-sm sm:text-base mt-1.5 max-w-2xl">
+                  Welcome back! Manage outpatient rehabilitation sessions, monitor treatment unit capacity, and coordinate therapist schedules in real time.
+                </p>
+                ${todayHoliday ? `
+                  <div class="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-200/40 text-xs font-bold">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Public Holiday Today: ${escapeHTML(todayHoliday)}
+                  </div>
+                ` : ''}
               </div>
-            </div>
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
-              <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center">
-                <i data-lucide="stethoscope" class="w-6 h-6"></i>
-              </div>
-              <div>
-                <p class="text-sm font-medium text-slate-500">Active Therapists</p>
-                <p class="text-2xl font-bold text-slate-900">${THERAPISTS.length - todayLeaves.length}</p>
+
+              <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 flex-shrink-0">
+                <div class="bg-black/20 backdrop-blur-xs px-4 py-2.5 rounded-2xl border border-white/15 text-left lg:text-right">
+                  <div id="live-hero-clock" class="text-xl font-extrabold tracking-tight font-mono">--:--:--</div>
+                  <div class="text-xs text-white/80 font-medium">${new Date().toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <button onclick="syncDataManual()" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold backdrop-blur-xs transition-all flex items-center gap-2">
+                    <i id="header-sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i> Sync
+                  </button>
+                  <button onclick="changeTab('book')" class="px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-sm font-extrabold shadow-md transition-all flex items-center gap-2 hover:scale-[1.02]">
+                    <i data-lucide="plus" class="w-4 h-4 text-brand-600"></i> Book Patient
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          ${todayLeaves.length > 0 ? `
-          <div class="mb-10 bg-orange-50 rounded-2xl p-5 border border-orange-200 shadow-sm">
-            <h3 class="text-orange-800 font-bold flex items-center gap-2 mb-3">
-              <i data-lucide="user-minus" class="w-5 h-5"></i> Staff on Leave/Kursus Today
-            </h3>
-            <div class="flex flex-wrap gap-3">
-              ${todayLeaves.map(l => `
-                <div class="bg-white px-3 py-2 rounded-lg border border-orange-200 text-sm flex flex-col shadow-sm">
-                  <span class="font-bold text-slate-800">${getTherapistName(l.therapistId)}</span>
-                  <span class="text-xs text-orange-600 font-medium">${l.patientName.replace('[BLOCKED] ', '')}</span>
+          <!-- 4 Interactive KPI Stat Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Today's Bookings</span>
+                <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                  <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
                 </div>
-              `).join('')}
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">${todayBookings.length}</div>
+              <div class="flex items-center gap-2 mt-2 text-xs font-semibold">
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">${newCasesCount} New</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">${oldCasesCount} Old</span>
+              </div>
             </div>
-          </div>` : ''}
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-              <h2 class="text-lg font-bold text-slate-900">Today's Schedule</h2>
-              <span class="text-sm font-medium text-teal-600 bg-teal-50 px-3 py-1 rounded-full border border-teal-100">
-                ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-              </span>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Patient Check-Ins</span>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <span class="text-3xl font-extrabold text-slate-900 dark:text-white">${arrivedCount}</span>
+                <span class="text-xs font-bold text-slate-400">/ ${todayBookings.length} arrived (${arrivalRate}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 mt-3 overflow-hidden">
+                <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${arrivalRate}%"></div>
+              </div>
             </div>
-            <div class="divide-y divide-slate-100">
-              ${scheduleHTML}
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Units Today</span>
+                <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <span class="text-3xl font-extrabold text-slate-900 dark:text-white">${activeUnitsSet.size}</span>
+                <span class="text-xs font-bold text-slate-400">of ${INITIAL_UNITS.length} treatment units</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Click any unit below to filter list</p>
+            </div>
+
+            <div onclick="openTherapistModal()" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all cursor-pointer group">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Physiotherapists</span>
+                <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <span class="text-3xl font-extrabold text-slate-900 dark:text-white">${THERAPISTS.length}</span>
+                <span class="text-xs font-bold text-purple-600 dark:text-purple-400">${activeTherapistsSet.size} with sessions today</span>
+              </div>
+              <p class="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-2 flex items-center gap-1">
+                View Therapist Roster <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Treatment Unit Load Strip -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's Treatment Unit Load</h2>
+              ${dashFilter.unit !== 'All' ? `
+                <button onclick="toggleDashUnitFilter('All')" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                  <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Clear Unit Filter (${escapeHTML(dashFilter.unit)})
+                </button>
+              ` : ''}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              ${unitCardsHTML}
+            </div>
+          </div>
+
+          <!-- Today's Patient Schedule Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 space-y-4">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    Today's Outpatient Queue
+                    ${dashFilter.unit !== 'All' ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200">${escapeHTML(dashFilter.unit)}</span>` : ''}
+                  </h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Click any row to view full patient card, or toggle patient arrival.</p>
+                </div>
+
+                <!-- Live Search Input -->
+                <div class="relative w-full md:w-72">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input
+                    type="text"
+                    value="${escapeHTML(dashFilter.search)}"
+                    oninput="handleDashSearchInput(this.value)"
+                    placeholder="Search patient, IC, therapist..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-brand-500 outline-none text-slate-800 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <!-- Filter Pills -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${pills.map(p => `
+                  <button
+                    onclick="setDashPill('${p.id}')"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      dashFilter.pill === p.id
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-brand-500/50'
+                    }"
+                  >
+                    ${p.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div id="dashboard-schedule-list" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+              ${buildDashboardRowsHTML()}
             </div>
           </div>
         </div>
       `;
+    }
+
+    // =========================================================================
+    // TAB 2: NEW BOOKING VIEW (TACTILE CARDS + LIVE SUMMARY TICKET)
+    // =========================================================================
+    function renderSlotButtonsGrid(slotArray, isWeekend) {
+      return slotArray.map(slot => {
+        const unitCount = bookings.filter(b => b.date === bookForm.date && b.unit === bookForm.unit && b.time === slot).length;
+        const therapistCount = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.time === slot).length;
+        const isAvailable = !isWeekend && unitCount < 2 && therapistCount < 1;
+
+        if (!isAvailable && !bookForm.showFullSlots) {
+          return '';
+        }
+
+        if (!isAvailable) {
+          const reason = therapistCount >= 1 ? 'PT Busy' : 'Unit Full';
+          return `
+            <button type="button" disabled class="py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/40 text-slate-400 dark:text-slate-600 cursor-not-allowed flex flex-col items-center justify-center">
+              <span class="text-xs font-bold line-through">${slot}</span>
+              <span class="text-[10px] font-semibold mt-0.5">${reason}</span>
+            </button>
+          `;
+        }
+
+        const isSelected = bookForm.time === slot;
+        const spotsLeft = 2 - unitCount;
+        return `
+          <button
+            type="button"
+            onclick="selectTime('${slot}')"
+            class="py-2.5 px-2 rounded-xl transition-all border flex flex-col items-center justify-center ${
+              isSelected
+                ? 'bg-brand-600 text-white border-brand-600 shadow-md scale-[1.03]'
+                : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400'
+            }"
+          >
+            <span class="text-sm font-extrabold">${slot}</span>
+            <span class="text-[10px] font-semibold mt-0.5 ${isSelected ? 'text-white/85' : spotsLeft === 1 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">
+              ${spotsLeft === 1 ? '1 spot left' : '2 spots open'}
+            </span>
+          </button>
+        `;
+      }).join('');
     }
 
     function getBookingHTML() {
       const holidayName = MALAYSIA_HOLIDAYS[bookForm.date];
-      const [y, m, d] = bookForm.date.split('-');
+      const [y, m, d] = bookForm.date.split('-').map(Number);
       const dateObj = new Date(y, m - 1, d);
       const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
 
-      const isTherapistBlocked = bookings.some(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.status === 'Blocked');
-
-      // Smart Logic: Calculate available slots
+      // Smart Slot Filtering: Max 2 per Unit AND Max 1 per Therapist
       let availableSlots = [];
-      if (!isWeekend && !isTherapistBlocked) {
+      if (!isWeekend) {
         availableSlots = STANDARD_SLOTS.filter(slot => {
-          const unitBookingsCount = bookings.filter(b => b.date === bookForm.date && b.unit === bookForm.unit && b.time === slot && b.status !== 'Blocked').length;
-          const therapistBookingsCount = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.time === slot && b.status !== 'Blocked').length;
+          const unitBookingsCount = bookings.filter(b => b.date === bookForm.date && b.unit === bookForm.unit && b.time === slot).length;
+          const therapistBookingsCount = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.time === slot).length;
           return unitBookingsCount < 2 && therapistBookingsCount < 1;
         });
       }
@@ -588,365 +1733,654 @@
         bookForm.time = '';
       }
 
+      const selectedTherapist = getTherapist(bookForm.therapistId);
+      const therapistDayLoad = bookings.filter(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId).length;
+      const uMeta = getUnitMeta(bookForm.unit);
+
       let alertsHTML = '';
-      if (successMsg) {
-        alertsHTML += `
-          <div class="mb-6 p-4 bg-teal-50 border border-teal-200 text-teal-700 rounded-xl flex items-center gap-3">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-teal-500"></i>
-            <p class="font-medium">Appointment successfully booked!</p>
-          </div>`;
-      }
       if (isWeekend) {
         alertsHTML += `
-          <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl flex items-center gap-3 shadow-sm">
-            <i data-lucide="alert-triangle" class="w-6 h-6 text-red-500 flex-shrink-0"></i>
-            <p class="font-medium text-sm">
-              <span class="font-bold uppercase tracking-wide">Clinic Closed:</span><br/>
-              The clinic is closed on Saturdays and Sundays. Please select a weekday.
-            </p>
-          </div>`;
-      } else if (isTherapistBlocked) {
-        const blockReason = bookings.find(b => b.date === bookForm.date && b.therapistId === bookForm.therapistId && b.status === 'Blocked')?.patientName.replace('[BLOCKED] ', '');
-        alertsHTML += `
-          <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl flex items-center gap-3 shadow-sm">
-            <i data-lucide="user-x" class="w-6 h-6 text-red-500 flex-shrink-0"></i>
-            <p class="font-medium text-sm">
-              <span class="font-bold uppercase tracking-wide">Therapist Unavailable:</span><br/>
-              This therapist is away on this date (${blockReason}). Please select another date or therapist.
-            </p>
+          <div class="p-4 bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/30 text-red-800 dark:text-red-200 rounded-2xl flex items-center gap-3 shadow-2xs">
+            <i data-lucide="alert-octagon" class="w-6 h-6 text-red-500 flex-shrink-0"></i>
+            <div class="text-sm">
+              <span class="font-extrabold uppercase tracking-wide">Clinic Closed on Weekends:</span>
+              Physio Hospital Sri Aman is closed on Saturdays and Sundays. Please select a weekday (Monday – Friday).
+            </div>
           </div>`;
       } else if (holidayName) {
         alertsHTML += `
-          <div class="mb-6 p-4 bg-orange-50 border border-orange-200 text-orange-800 rounded-xl flex items-center gap-3 shadow-sm">
-            <i data-lucide="alert-triangle" class="w-6 h-6 text-orange-500 flex-shrink-0"></i>
-            <p class="font-medium text-sm">
-              <span class="font-bold uppercase tracking-wide">Public Holiday Alert:</span><br/>
-              Selected date is <strong>${holidayName}</strong>. Please ensure the clinic is operating before booking.
-            </p>
+          <div class="p-4 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 rounded-2xl flex items-center gap-3 shadow-2xs">
+            <i data-lucide="alert-triangle" class="w-6 h-6 text-amber-500 flex-shrink-0"></i>
+            <div class="text-sm">
+              <span class="font-extrabold uppercase tracking-wide">Public Holiday Notice:</span>
+              Selected date is <strong>${escapeHTML(holidayName)}</strong>. Please confirm clinic operating status before booking.
+            </div>
           </div>`;
       }
 
-      let slotsHTML = '';
-      if (availableSlots.length > 0) {
-        slotsHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">` + 
-          availableSlots.map(slot => `
-            <button type="button" onclick="selectTime('${slot}')" class="py-2 px-1 text-sm font-medium rounded-lg transition-all border ${bookForm.time === slot ? 'bg-teal-600 text-white border-teal-600 shadow-md transform scale-105' : 'bg-white text-slate-700 border-slate-200 hover:border-teal-500 hover:text-teal-600'}">
-              ${slot}
-            </button>
-          `).join('') + `</div>`;
-      } else {
-        let emptyMsg = 'No slots available for this therapist on the selected date. Please choose another date or therapist.';
-        if (isWeekend) emptyMsg = 'Time slots are disabled on weekends.';
-        if (isTherapistBlocked) emptyMsg = 'Therapist is on leave/kursus on this date.';
+      const morningGridHTML = renderSlotButtonsGrid(MORNING_SLOTS, isWeekend);
+      const afternoonGridHTML = renderSlotButtonsGrid(AFTERNOON_SLOTS, isWeekend);
 
-        slotsHTML = `
-          <div class="p-4 rounded-xl border text-sm bg-red-50 text-red-800 border-red-200">
-            ${emptyMsg}
-          </div>`;
-      }
+      const isSubmitDisabled = !(
+        bookForm.date &&
+        bookForm.therapistId &&
+        bookForm.time &&
+        bookForm.patientName.trim() &&
+        bookForm.patientPhone.trim() &&
+        bookForm.patientIC.trim()
+      );
 
       return `
-        <div class="animate-in fade-in duration-500 max-w-3xl mx-auto">
-          <header class="mb-8">
-            <h1 class="text-3xl font-bold text-slate-900">Schedule Appointment</h1>
-            <p class="text-slate-500 mt-1">Book a 30-minute session. Unavailable slots are automatically hidden.</p>
+        <div class="view-animate space-y-6">
+          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Outpatient Scheduling</span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Book Physiotherapy Session</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">30-minute sessions • Auto-validates unit capacity (max 2) & therapist availability.</p>
+            </div>
           </header>
 
           ${alertsHTML}
 
-          <form onsubmit="submitBooking(event)" class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div class="space-y-2">
-                <label class="text-sm font-semibold text-slate-700">Date</label>
-                <input type="date" value="${bookForm.date}" min="${todayStr}" onchange="updateBookForm('date', this.value)" class="w-full p-3 border rounded-xl focus:ring-2 outline-none transition-all ${isWeekend ? 'border-red-400 focus:ring-red-500 bg-red-50 text-red-900' : 'border-slate-300 focus:ring-teal-500'}" required />
-              </div>
-              <div class="space-y-2">
-                <label class="text-sm font-semibold text-slate-700">Treatment Unit</label>
-                <select onchange="updateBookForm('unit', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none">
-                  ${INITIAL_UNITS.map(u => `<option value="${u}" ${bookForm.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
-                </select>
-              </div>
-            </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <!-- Left 2 Columns: Interactive Booking Form -->
+            <form onsubmit="submitBooking(event)" class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 sm:p-7 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-7">
+              
+              <!-- Step 1: Date & Assigned Therapist -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="space-y-2">
+                  <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-600"></i> 1. Appointment Date
+                  </label>
+                  <input
+                    type="date"
+                    value="${escapeHTML(bookForm.date)}"
+                    min="${todayStr}"
+                    onchange="updateBookForm('date', this.value)"
+                    class="w-full p-3.5 border rounded-2xl text-sm font-bold focus:ring-2 outline-none transition-all ${
+                      isWeekend
+                        ? 'border-red-400 bg-red-50 dark:bg-red-500/15 text-red-900 dark:text-red-200 focus:ring-red-500'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-brand-500'
+                    }"
+                    required
+                  />
+                </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div class="space-y-2">
-                <label class="text-sm font-semibold text-slate-700">Assigned Therapist</label>
-                <select onchange="updateBookForm('therapistId', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required>
-                  ${THERAPISTS.map(t => `<option value="${t.id}" ${bookForm.therapistId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-
-            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
-              <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-2">Patient Details</h3>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Patient Name</label>
-                  <input type="text" value="${bookForm.patientName}" oninput="updateBookForm('patientName', this.value)" placeholder="Enter patient name" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required />
-                </div>
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Phone Number</label>
-                  <input type="tel" value="${bookForm.patientPhone}" oninput="updateBookForm('patientPhone', this.value)" placeholder="e.g. 012-3456789" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required />
-                </div>
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Last 4 Digits IC</label>
-                  <input type="text" maxlength="4" value="${bookForm.patientIC}" oninput="this.value = this.value.replace(/\\D/g, ''); updateBookForm('patientIC', this.value)" placeholder="e.g. 5678" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required />
-                </div>
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Case Type</label>
-                  <select onchange="updateBookForm('caseType', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none">
-                    <option value="New Case" ${bookForm.caseType === 'New Case' ? 'selected' : ''}>New Case</option>
-                    <option value="Old Case" ${bookForm.caseType === 'Old Case' ? 'selected' : ''}>Old Case</option>
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-brand-600"></i> 2. Physiotherapist
+                    </label>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300">
+                      ${therapistDayLoad} booked this day
+                    </span>
+                  </div>
+                  <select
+                    onchange="updateBookForm('therapistId', this.value)"
+                    class="w-full p-3.5 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold bg-slate-50/60 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                    required
+                  >
+                    ${THERAPISTS.map(t => `<option value="${escapeHTML(t.id)}" ${bookForm.therapistId === t.id ? 'selected' : ''}>${escapeHTML(t.name)}</option>`).join('')}
                   </select>
                 </div>
               </div>
-            </div>
 
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <label class="text-sm font-semibold text-slate-700">Available 30-Min Slots</label>
-                <span class="text-xs font-medium text-slate-500">Auto-filtered</span>
-              </div>
-              ${slotsHTML}
-            </div>
-
-            <div class="pt-4 border-t border-slate-100">
-              <button type="submit" ${(!bookForm.time || !bookForm.patientName) ? 'disabled' : ''} class="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2">
-                <i data-lucide="calendar-check" class="w-5 h-5"></i> Confirm Appointment
-              </button>
-            </div>
-          </form>
-        </div>
-      `;
-    }
-
-    function getLeaveHTML() {
-      const futureBlocks = bookings
-        .filter(b => b.status === 'Blocked' && b.date >= todayStr)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      let alertsHTML = '';
-      if (leaveSuccessMsg) {
-        alertsHTML += `
-          <div class="mb-6 p-4 bg-teal-50 border border-teal-200 text-teal-700 rounded-xl flex items-center gap-3">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-teal-500"></i>
-            <p class="font-medium">Date successfully blocked!</p>
-          </div>`;
-      }
-
-      return `
-        <div class="animate-in fade-in duration-500 max-w-4xl mx-auto">
-          <header class="mb-8">
-            <h1 class="text-3xl font-bold text-slate-900">Staff Leave & Block Dates</h1>
-            <p class="text-slate-500 mt-1">Block a therapist's schedule for a specific date (Leave, Kursus, MC, etc.). This hides them from the booking form.</p>
-          </header>
-
-          ${alertsHTML}
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div class="lg:col-span-1">
-              <form onsubmit="submitLeave(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Date to Block</label>
-                  <input type="date" value="${leaveForm.date}" min="${todayStr}" onchange="updateLeaveForm('date', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required />
-                </div>
-                
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Therapist</label>
-                  <select onchange="updateLeaveForm('therapistId', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required>
-                    ${THERAPISTS.map(t => `<option value="${t.id}" ${leaveForm.therapistId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
-                  </select>
-                </div>
-
-                <div class="space-y-2">
-                  <label class="text-sm font-semibold text-slate-700">Reason</label>
-                  <select onchange="updateLeaveForm('reason', this.value)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" required>
-                    <option value="Annual Leave" ${leaveForm.reason === 'Annual Leave' ? 'selected' : ''}>Annual Leave</option>
-                    <option value="Kursus / Training" ${leaveForm.reason === 'Kursus / Training' ? 'selected' : ''}>Kursus / Training</option>
-                    <option value="Medical Certificate (MC)" ${leaveForm.reason === 'Medical Certificate (MC)' ? 'selected' : ''}>Medical Certificate (MC)</option>
-                    <option value="Unpaid Leave" ${leaveForm.reason === 'Unpaid Leave' ? 'selected' : ''}>Unpaid Leave</option>
-                    <option value="Other / Away" ${leaveForm.reason === 'Other / Away' ? 'selected' : ''}>Other / Away</option>
-                  </select>
-                </div>
-
-                <div class="pt-2">
-                  <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="lock" class="w-5 h-5"></i> Block Schedule
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <div class="lg:col-span-2">
-              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
-                  <i data-lucide="calendar-clock" class="w-5 h-5 text-slate-500"></i>
-                  <h2 class="text-lg font-bold text-slate-900">Upcoming Blocked Dates</h2>
-                </div>
-                <div class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto custom-scrollbar">
-                  ${futureBlocks.length === 0 ? `
-                    <div class="p-8 text-center text-slate-500 italic">No upcoming staff leaves scheduled.</div>
-                  ` : futureBlocks.map(b => {
-                    const blockDate = new Date(b.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+              <!-- Step 3: Tactile Treatment Unit Cards -->
+              <div class="space-y-3">
+                <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-600"></i> 3. Select Treatment Unit
+                </label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  ${INITIAL_UNITS.map(u => {
+                    const m = getUnitMeta(u);
+                    const active = bookForm.unit === u;
                     return `
-                      <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                        <div>
-                          <p class="font-bold text-slate-800">${getTherapistName(b.therapistId)}</p>
-                          <div class="flex items-center gap-2 mt-1">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-700">
-                              <i data-lucide="calendar" class="w-3 h-3"></i> ${blockDate}
-                            </span>
-                            <span class="text-sm text-slate-500">• ${b.patientName.replace('[BLOCKED] ', '')}</span>
-                          </div>
+                      <button
+                        type="button"
+                        onclick="updateBookForm('unit', '${escapeHTML(u)}')"
+                        class="p-3 rounded-2xl border text-left transition-all flex items-center gap-2.5 ${
+                          active
+                            ? `${m.ringActive} shadow-xs`
+                            : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/60 hover:border-slate-300 dark:hover:border-slate-600'
+                        }"
+                      >
+                        <div class="w-8 h-8 rounded-xl ${m.iconBox} flex items-center justify-center flex-shrink-0">
+                          <i data-lucide="${m.icon}" class="w-4 h-4"></i>
                         </div>
-                        <button onclick="deleteBooking('${b.id}')" class="p-2 text-slate-400 hover:text-red-500 transition-colors rounded-full hover:bg-red-50" title="Remove block permanently">
-                          <i data-lucide="trash-2" class="w-5 h-5"></i>
-                        </button>
-                      </div>
+                        <div class="min-w-0">
+                          <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(u)}</div>
+                          <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">Max 2 / slot</div>
+                        </div>
+                      </button>
                     `;
                   }).join('')}
                 </div>
+              </div>
+
+              <!-- Step 4: Patient Details (CONTINUOUS TYPING SAFE - NO DOM RE-RENDER ON INPUT) -->
+              <div class="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-2.5">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <i data-lucide="user-round" class="w-4 h-4 text-brand-600"></i> 4. Patient Information
+                  </h3>
+                  <span class="text-[11px] text-slate-400">All fields required</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-1.5 sm:col-span-2">
+                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Patient Full Name</label>
+                    <input
+                      type="text"
+                      value="${escapeHTML(bookForm.patientName)}"
+                      oninput="updateBookForm('patientName', this.value)"
+                      placeholder="e.g. Jackson Anak Bantin"
+                      class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number</label>
+                    <input
+                      type="tel"
+                      value="${escapeHTML(bookForm.patientPhone)}"
+                      oninput="updateBookForm('patientPhone', this.value)"
+                      placeholder="e.g. 013-8824190"
+                      class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Last 4 Digits IC</label>
+                    <input
+                      type="text"
+                      maxlength="4"
+                      inputmode="numeric"
+                      value="${escapeHTML(bookForm.patientIC)}"
+                      oninput="this.value = this.value.replace(/\\D/g, ''); updateBookForm('patientIC', this.value)"
+                      placeholder="e.g. 5678"
+                      class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tracking-widest bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <!-- Interactive Case Type Cards -->
+                <div class="space-y-1.5 pt-1">
+                  <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Case Classification</label>
+                  <div class="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onclick="updateBookForm('caseType', 'New Case')"
+                      class="p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
+                        bookForm.caseType === 'New Case'
+                          ? 'border-blue-500 ring-2 ring-blue-500/30 bg-blue-50/80 dark:bg-blue-500/15'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-300'
+                      }"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <div class="text-xs font-extrabold text-slate-900 dark:text-white">New Case</div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400">Initial assessment</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onclick="updateBookForm('caseType', 'Old Case')"
+                      class="p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
+                        bookForm.caseType === 'Old Case'
+                          ? 'border-amber-500 ring-2 ring-amber-500/30 bg-amber-50/80 dark:bg-amber-500/15'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-300'
+                      }"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="repeat" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <div class="text-xs font-extrabold text-slate-900 dark:text-white">Old Case</div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400">Follow-up therapy</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 5: Categorized Morning & Afternoon Slots -->
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-brand-600"></i> 5. Choose 30-Min Time Slot (${availableSlots.length} available)
+                  </label>
+                  <button
+                    type="button"
+                    onclick="updateBookForm('showFullSlots', ${!bookForm.showFullSlots})"
+                    class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1"
+                  >
+                    <i data-lucide="${bookForm.showFullSlots ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                    ${bookForm.showFullSlots ? 'Hide full slots' : 'Peek full slots'}
+                  </button>
+                </div>
+
+                ${isWeekend ? `
+                  <div class="p-5 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-sm font-semibold text-red-800 dark:text-red-300 text-center">
+                    Time slots are disabled because the clinic is closed on Saturdays & Sundays.
+                  </div>
+                ` : availableSlots.length === 0 && !bookForm.showFullSlots ? `
+                  <div class="p-5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-sm font-semibold text-amber-800 dark:text-amber-300 text-center">
+                    No open slots left for this therapist/unit combination on ${formatFriendlyDate(bookForm.date)}. Try another therapist, unit, or date.
+                  </div>
+                ` : `
+                  <div class="space-y-4">
+                    <div>
+                      <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                        <i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-500"></i> Morning Sessions (08:00 – 13:00)
+                      </div>
+                      <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                        ${morningGridHTML || '<span class="col-span-full text-xs italic text-slate-400">No morning slots open</span>'}
+                      </div>
+                    </div>
+
+                    <div class="py-1.5 px-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                      <i data-lucide="coffee" class="w-3.5 h-3.5"></i> 13:00 – 14:00 • Lunch & Rest Break
+                    </div>
+
+                    <div>
+                      <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                        <i data-lucide="sunset" class="w-3.5 h-3.5 text-orange-500"></i> Afternoon Sessions (14:00 – 17:00)
+                      </div>
+                      <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                        ${afternoonGridHTML || '<span class="col-span-full text-xs italic text-slate-400">No afternoon slots open</span>'}
+                      </div>
+                    </div>
+                  </div>
+                `}
+              </div>
+
+              <div class="pt-2">
+                <button
+                  id="confirm-booking-btn"
+                  type="submit"
+                  ${isSubmitDisabled ? 'disabled' : ''}
+                  class="w-full hero-gradient hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-base"
+                >
+                  <i data-lucide="calendar-check" class="w-5 h-5"></i> Confirm Appointment Booking
+                </button>
+              </div>
+            </form>
+
+            <!-- Right Column: Live Appointment Ticket Preview -->
+            <div class="lg:sticky lg:top-6 space-y-4">
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-md overflow-hidden">
+                <div class="hero-gradient p-5 text-white">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-white/20">Live Slip Preview</span>
+                    <i data-lucide="ticket" class="w-5 h-5 text-white/80"></i>
+                  </div>
+                  <h3 class="text-lg font-extrabold mt-2">Physio Hospital Sri Aman</h3>
+                  <p class="text-xs text-white/80">Outpatient Physiotherapy Appointment</p>
+                </div>
+
+                <div class="p-5 space-y-4">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Patient Name</div>
+                    <div id="ticket-patient-name" class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5 break-words">
+                      ${escapeHTML(bookForm.patientName.trim() || 'Awaiting Patient Name...')}
+                    </div>
+                    <div class="flex items-center gap-4 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span>IC: <strong id="ticket-patient-ic" class="text-slate-700 dark:text-slate-200">${bookForm.patientIC.trim() ? '*' + escapeHTML(bookForm.patientIC.trim()) : '—'}</strong></span>
+                      <span>Tel: <strong id="ticket-patient-phone" class="text-slate-700 dark:text-slate-200">${escapeHTML(bookForm.patientPhone.trim() || '—')}</strong></span>
+                    </div>
+                  </div>
+
+                  <div class="ticket-divider pt-4 grid grid-cols-2 gap-3">
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80">
+                      <div class="text-[10px] font-bold uppercase text-slate-400">Date</div>
+                      <div class="text-xs font-extrabold text-slate-900 dark:text-white mt-0.5">${formatFriendlyDate(bookForm.date)}</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80">
+                      <div class="text-[10px] font-bold uppercase text-slate-400">Time Slot</div>
+                      <div class="text-sm font-extrabold text-brand-600 dark:text-brand-400 mt-0.5">${bookForm.time || 'None'}</div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2.5 pt-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-slate-500 dark:text-slate-400">Treatment Unit</span>
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold border ${uMeta.badge}">
+                        <i data-lucide="${uMeta.icon}" class="w-3 h-3"></i> ${escapeHTML(bookForm.unit)}
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-slate-500 dark:text-slate-400">Case Type</span>
+                      <span class="font-extrabold ${bookForm.caseType === 'New Case' ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHTML(bookForm.caseType)}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs gap-2">
+                      <span class="text-slate-500 dark:text-slate-400 flex-shrink-0">Therapist</span>
+                      <span class="font-bold text-slate-800 dark:text-slate-200 truncate text-right">${escapeHTML(selectedTherapist.name)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-brand-50/70 dark:bg-slate-900 border border-brand-200/60 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-1.5">
+                <div class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-brand-600"></i> Smart Clash Prevention
+                </div>
+                <p>Each unit holds up to <strong>2 concurrent patients</strong> per 30-min slot, and each physiotherapist handles <strong>1 patient</strong> at a time.</p>
               </div>
             </div>
           </div>
         </div>
       `;
+    }
+
+    // =========================================================================
+    // TAB 3: CALENDAR / DAILY SCHEDULE & EXPORT (TIMELINE + UNIT BOARD VIEWS)
+    // =========================================================================
+    function getFilteredDayBookings(dateString) {
+      const q = calendarSearch.trim().toLowerCase();
+      return bookings.filter(b => {
+        if (b.date !== dateString) return false;
+        if (selectedUnit !== 'All' && b.unit !== selectedUnit) return false;
+        if (selectedCalendarTherapist !== 'All' && b.therapistId !== selectedCalendarTherapist) return false;
+        if (q) {
+          const tName = getTherapistName(b.therapistId).toLowerCase();
+          const match =
+            b.patientName.toLowerCase().includes(q) ||
+            String(b.patientIC).toLowerCase().includes(q) ||
+            String(b.patientPhone).toLowerCase().includes(q) ||
+            tName.includes(q);
+          if (!match) return false;
+        }
+        return true;
+      });
+    }
+
+    function buildCalendarBodyHTML() {
+      const dateString = formatDateString(currentDate);
+      const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+      const dayBookings = getFilteredDayBookings(dateString);
+
+      if (isWeekend) {
+        return `
+          <div class="p-14 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/40 min-h-[320px]">
+            <div class="w-16 h-16 rounded-3xl bg-red-100 dark:bg-red-500/20 text-red-500 flex items-center justify-center mb-4 print:hidden">
+              <i data-lucide="calendar-off" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-1">Clinic Closed (Weekend)</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Physio Hospital Sri Aman does not schedule outpatient sessions on Saturdays and Sundays.
+            </p>
+          </div>
+        `;
+      }
+
+      // VIEW MODE B: UNIT BOARD VIEW (KANBAN COLUMNS BY TREATMENT UNIT)
+      if (calendarViewMode === 'board') {
+        const unitsToShow = selectedUnit === 'All' ? INITIAL_UNITS : [selectedUnit];
+        return `
+          <div class="p-5 overflow-x-auto custom-scrollbar">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-${Math.min(4, unitsToShow.length)} gap-4">
+              ${unitsToShow.map(u => {
+                const uMeta = getUnitMeta(u);
+                const uList = dayBookings.filter(b => b.unit === u).sort((a, b) => a.time.localeCompare(b.time));
+                return `
+                  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col overflow-hidden print:break-inside-avoid">
+                    <div class="p-3.5 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg ${uMeta.iconBox} flex items-center justify-center">
+                          <i data-lucide="${uMeta.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <span class="font-extrabold text-sm text-slate-900 dark:text-white">${escapeHTML(u)}</span>
+                      </div>
+                      <span class="text-xs font-extrabold px-2 py-0.5 rounded-full border ${uMeta.badge}">${uList.length}</span>
+                    </div>
+                    <div class="p-3 space-y-2.5 flex-1">
+                      ${uList.length === 0 ? `
+                        <div class="py-8 text-center text-xs text-slate-400 italic">No sessions scheduled</div>
+                      ` : uList.map(b => {
+                        const t = getTherapist(b.therapistId);
+                        return `
+                          <div onclick="openBookingModal('${escapeHTML(b.id)}')" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 border-l-4 ${uMeta.cardBorder} shadow-2xs hover:shadow-md transition-all cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                              <span class="text-xs font-extrabold text-brand-600 dark:text-brand-400">${escapeHTML(b.time)}</span>
+                              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'}">${escapeHTML(b.caseType)}</span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-900 dark:text-white">${escapeHTML(b.patientName)}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">IC: *${escapeHTML(b.patientIC)} • 📞 ${escapeHTML(b.patientPhone)}</div>
+                            <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                              <span class="font-semibold text-slate-600 dark:text-slate-300 truncate">${escapeHTML(t.name)}</span>
+                              ${b.status === 'Arrived' ? '<span class="text-emerald-600 font-bold">Arrived ✓</span>' : ''}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // VIEW MODE A: TIMELINE VIEW (30-MIN SLOTS WITH 13:00-14:00 REST BANNER)
+      let timelineHTML = `<div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[680px] overflow-y-auto custom-scrollbar print:max-h-none print:overflow-visible print:divide-slate-300">`;
+
+      STANDARD_SLOTS.forEach(time => {
+        // Inject Lunch Break Divider right before 14:00
+        if (time === '14:00') {
+          timelineHTML += `
+            <div class="bg-slate-100/90 dark:bg-slate-800/80 px-6 py-3 flex items-center justify-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 print:bg-slate-100 print:text-black">
+              <i data-lucide="coffee" class="w-4 h-4 text-amber-600 print:hidden"></i>
+              <span>13:00 – 14:00 • Clinic Lunch & Rest Break</span>
+            </div>
+          `;
+        }
+
+        const slotBookings = dayBookings.filter(b => b.time === time);
+        let cardsHTML = '';
+
+        if (slotBookings.length === 0) {
+          cardsHTML = `
+            <div class="w-full flex items-center justify-between px-2 py-1">
+              <span class="text-slate-400 dark:text-slate-600 text-xs italic print:text-slate-400">Open slot</span>
+              ${dateString >= todayStr ? `
+                <button onclick="quickBookSlot('${dateString}', '${time}', '${escapeHTML(selectedUnit)}')" class="opacity-0 group-hover:opacity-100 focus:opacity-100 px-3 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200 text-xs font-bold hover:bg-brand-100 transition-all flex items-center gap-1 print:hidden">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Book ${time}
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          cardsHTML = slotBookings.map(b => {
+            const therapist = getTherapist(b.therapistId);
+            const uMeta = getUnitMeta(b.unit);
+            const isArrived = b.status === 'Arrived';
+            return `
+              <div onclick="openBookingModal('${escapeHTML(b.id)}')" class="bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700 shadow-2xs rounded-2xl p-3.5 min-w-[230px] flex-1 max-w-[330px] border-l-4 ${uMeta.cardBorder} hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer print:border-slate-400 print:shadow-none">
+                <div class="flex items-start justify-between gap-2 mb-1">
+                  <div class="font-extrabold text-sm text-slate-900 dark:text-white leading-snug">${escapeHTML(b.patientName)}</div>
+                  ${isArrived ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 flex-shrink-0">Arrived ✓</span>` : ''}
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-2 font-medium">IC: *${escapeHTML(b.patientIC)} • 📞 ${escapeHTML(b.patientPhone)}</div>
+                <div class="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-2.5">
+                  <span class="w-5 h-5 rounded-md ${therapist.color} text-white text-[10px] font-bold inline-flex items-center justify-center flex-shrink-0 print:hidden">${getInitials(therapist.name)}</span>
+                  <span class="font-semibold truncate">${escapeHTML(therapist.name)}</span>
+                </div>
+                <div class="flex gap-1.5 flex-wrap">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${uMeta.badge}">
+                    ${escapeHTML(b.unit)}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'}">
+                    ${escapeHTML(b.caseType)}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          // Also show a subtle "+ Add" button if slot still has room and date isn't in the past
+          if (dateString >= todayStr && (selectedUnit === 'All' || slotBookings.length < 2)) {
+            cardsHTML += `
+              <button onclick="quickBookSlot('${dateString}', '${time}', '${escapeHTML(selectedUnit)}')" class="opacity-0 group-hover:opacity-100 self-center px-3 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-500 hover:text-brand-600 hover:border-brand-500 transition-all flex items-center gap-1 print:hidden">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
+              </button>
+            `;
+          }
+        }
+
+        timelineHTML += `
+          <div class="flex flex-col sm:flex-row min-h-[82px] hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors group print:break-inside-avoid">
+            <div class="sm:w-28 px-4 py-3 flex-shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 flex sm:flex-col items-center justify-between sm:justify-center print:bg-white print:border-slate-300">
+              <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200 print:text-black">${time}</span>
+              ${slotBookings.length > 0 ? `<span class="text-[10px] font-bold text-brand-600 dark:text-brand-400 mt-0.5">${slotBookings.length} booked</span>` : ''}
+            </div>
+            <div class="flex-1 p-3 flex flex-wrap items-center gap-3">
+              ${cardsHTML}
+            </div>
+          </div>
+        `;
+      });
+
+      timelineHTML += `</div>`;
+      return timelineHTML;
     }
 
     function getCalendarHTML() {
       const dateString = formatDateString(currentDate);
       const holidayName = MALAYSIA_HOLIDAYS[dateString];
       const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
-
-      const dayBookings = bookings.filter(b => b.date === dateString && (selectedUnit === 'All' || b.unit === selectedUnit) && b.status !== 'Blocked');
-      const dayLeaves = bookings.filter(b => b.date === dateString && b.status === 'Blocked');
-
-      let gridHTML = '';
-      if (isWeekend) {
-        gridHTML = `
-          <div class="p-12 text-center flex flex-col items-center justify-center bg-slate-50/50 print:hidden min-h-[300px]">
-            <i data-lucide="alert-triangle" class="w-12 h-12 text-red-400 mb-4"></i>
-            <h3 class="text-xl font-bold text-slate-800 mb-2">Clinic is Closed</h3>
-            <p class="text-slate-500 max-w-md mx-auto">No appointments are scheduled because the clinic is closed on Saturdays and Sundays.</p>
-          </div>
-        `;
-      } else {
-        gridHTML = `<div class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto custom-scrollbar print:max-h-none print:overflow-visible print:divide-slate-300">`;
-        
-        STANDARD_SLOTS.forEach(time => {
-          const slotBookings = dayBookings.filter(b => b.time === time);
-          
-          let bookingsHTML = '';
-          if (slotBookings.length === 0) {
-            bookingsHTML = `<div class="w-full flex items-center text-slate-400 text-sm italic px-2 print:hidden">No appointments</div>`;
-          } else {
-            bookingsHTML = slotBookings.map(b => `
-              <div class="bg-white border border-teal-200 shadow-sm rounded-xl p-3 min-w-[200px] flex-1 max-w-[300px] border-l-4 border-l-teal-500 print:border-slate-300 print:border-l-slate-500">
-                <div class="font-bold text-slate-900 mb-1">${b.patientName}</div>
-                <div class="text-[10px] text-slate-500 mb-1 font-medium">IC: *${b.patientIC} | 📞 ${b.patientPhone}</div>
-                <div class="text-xs text-slate-600 flex items-center gap-1.5 mb-2">
-                  <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-teal-600 print:text-slate-600"></i> ${getTherapistName(b.therapistId)}
-                </div>
-                <div class="flex gap-1.5 flex-wrap">
-                  ${selectedUnit === 'All' ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 print:bg-slate-200 print:text-slate-800">${b.unit}</span>` : ''}
-                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold print:border print:border-slate-300 ${b.caseType === 'New Case' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}">${b.caseType}</span>
-                </div>
-                <div class="flex justify-end mt-2 pt-2 border-t border-slate-100 print:hidden opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onclick="deleteBooking('${b.id}')" class="text-slate-400 hover:text-red-500 p-1 rounded hover:bg-red-50" title="Delete Booking">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              </div>
-            `).join('');
-          }
-
-          gridHTML += `
-            <div class="flex flex-col md:flex-row min-h-[80px] hover:bg-slate-50 transition-colors group print:break-inside-avoid">
-              <div class="w-24 p-4 flex-shrink-0 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/30 flex flex-col items-center justify-center print:bg-white print:border-slate-300">
-                <span class="text-sm font-bold text-slate-700">${time}</span>
-              </div>
-              <div class="flex-1 p-3 flex flex-wrap gap-3">
-                ${bookingsHTML}
-              </div>
-            </div>
-          `;
-        });
-        gridHTML += `</div>`;
-      }
+      const dayBookings = getFilteredDayBookings(dateString);
 
       return `
-        <div class="animate-in fade-in duration-500 print:animate-none">
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div class="view-animate space-y-6">
+          <!-- Page Title & Export Actions -->
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
             <div>
-              <h1 class="text-3xl font-bold text-slate-900">Daily Schedule</h1>
-              <p class="text-slate-500 mt-1 print:hidden">View your daily appointments by treatment unit.</p>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Master Timetable & Reports</span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Daily Clinic Schedule</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Switch between Timeline and Unit Board views, or print official daily sheets.</p>
             </div>
-            <div class="flex gap-3 print:hidden">
-              <button onclick="printPage()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl font-medium flex items-center gap-2">
-                <i data-lucide="printer" class="w-5 h-5"></i> Print PDF
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Timeline vs Unit Board Switcher -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <button onclick="setCalendarViewMode('timeline')" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${calendarViewMode === 'timeline' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i> Timeline
+                </button>
+                <button onclick="setCalendarViewMode('board')" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${calendarViewMode === 'board' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                  <i data-lucide="columns-3" class="w-3.5 h-3.5"></i> Unit Board
+                </button>
+              </div>
+
+              <button onclick="printPage()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-xs transition-colors">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print PDF
               </button>
-              <button onclick="exportToCSV()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-medium flex items-center gap-2">
-                <i data-lucide="download" class="w-5 h-5"></i> Export CSV
+              <button onclick="exportToCSV()" class="bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-xs transition-colors border border-slate-700">
+                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
               </button>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print:border-none print:shadow-none">
-            <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-col lg:flex-row justify-between items-center gap-4 print:bg-white print:border-b-2 print:border-slate-800">
-              
-              <div class="flex items-center gap-3 print:hidden">
-                <label class="text-sm font-bold text-slate-700 whitespace-nowrap">Filter by Unit:</label>
-                <select onchange="updateCalendarUnit(this.value)" class="p-2 border border-slate-300 rounded-lg text-sm focus:ring-2 outline-none min-w-[160px] bg-white">
-                  <option value="All" ${selectedUnit === 'All' ? 'selected' : ''}>All Units</option>
-                  ${INITIAL_UNITS.map(u => `<option value="${u}" ${selectedUnit === u ? 'selected' : ''}>${u}</option>`).join('')}
+          <!-- Main Schedule Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden print:border-none print:shadow-none">
+            
+            <!-- Date Navigation & Filters Bar -->
+            <div class="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-4 print:bg-white print:border-b-2 print:border-slate-800 print:px-0">
+              <div class="flex flex-col lg:flex-row justify-between items-center gap-4">
+                
+                <!-- Date Controls -->
+                <div class="flex flex-wrap items-center justify-center gap-2 print:hidden">
+                  <button onclick="prevDay()" class="p-2 hover:bg-slate-200/80 dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-600 dark:text-slate-300" aria-label="Previous Day">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                  </button>
+                  <button onclick="goToToday()" class="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs transition-all">
+                    Today
+                  </button>
+                  <button onclick="nextDay()" class="p-2 hover:bg-slate-200/80 dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-600 dark:text-slate-300" aria-label="Next Day">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                  </button>
+                  <div class="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden shadow-2xs focus-within:ring-2 focus-within:ring-brand-500">
+                    <input
+                      type="date"
+                      value="${dateString}"
+                      onchange="handleDateSearch(this.value)"
+                      class="px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none bg-transparent cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <!-- Selected Date Heading & Badges -->
+                <div class="flex flex-col items-center lg:items-end print:items-start">
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white print:text-black">
+                      ${currentDate.toLocaleDateString('en-MY', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200 print:border print:border-black print:text-black">
+                      ${dayBookings.length} session${dayBookings.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap gap-2 mt-1">
+                    ${holidayName ? `
+                      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 print:hidden"></i> ${escapeHTML(holidayName)}
+                      </span>` : ''}
+                    ${isWeekend ? `
+                      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 border border-red-200 dark:border-red-500/30">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 print:hidden"></i> Weekend (Closed)
+                      </span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Secondary Filter Row: Unit + Therapist + Search -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/60 dark:border-slate-800 print:hidden">
+                <select onchange="updateCalendarUnit(this.value)" class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500">
+                  <option value="All" ${selectedUnit === 'All' ? 'selected' : ''}>All Treatment Units (7)</option>
+                  ${INITIAL_UNITS.map(u => `<option value="${escapeHTML(u)}" ${selectedUnit === u ? 'selected' : ''}>Unit: ${escapeHTML(u)}</option>`).join('')}
                 </select>
-              </div>
 
-              <div class="hidden print:block text-lg font-bold text-slate-800">
-                ${selectedUnit === 'All' ? 'All Units' : `Treatment Unit: ${selectedUnit}`}
-              </div>
+                <select onchange="updateCalendarTherapist(this.value)" class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500">
+                  <option value="All" ${selectedCalendarTherapist === 'All' ? 'selected' : ''}>All Physiotherapists (14)</option>
+                  ${THERAPISTS.map(t => `<option value="${escapeHTML(t.id)}" ${selectedCalendarTherapist === t.id ? 'selected' : ''}>${escapeHTML(t.name)}</option>`).join('')}
+                </select>
 
-              <div class="flex flex-wrap items-center justify-center gap-2 print:hidden">
-                <button onclick="prevDay()" class="p-2 hover:bg-slate-200 rounded-full text-slate-600"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
-                <button onclick="goToToday()" class="px-4 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-50 text-slate-700 shadow-sm">Today</button>
-                <button onclick="nextDay()" class="p-2 hover:bg-slate-200 rounded-full text-slate-600"><i data-lucide="chevron-right" class="w-6 h-6"></i></button>
-                <div class="ml-0 sm:ml-2 flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shadow-sm focus-within:ring-2 focus-within:ring-teal-500">
-                  <input type="date" value="${dateString}" onchange="handleDateSearch(this.value)" class="px-3 py-1.5 text-sm text-slate-700 outline-none bg-transparent cursor-pointer" />
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input
+                    type="text"
+                    value="${escapeHTML(calendarSearch)}"
+                    oninput="handleCalendarSearchInput(this.value)"
+                    placeholder="Filter daily schedule..."
+                    class="w-full pl-9 pr-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
+                  />
                 </div>
               </div>
-              
-              <div class="flex flex-col items-center lg:items-end">
-                <h2 class="text-xl font-bold text-slate-800 text-center lg:text-right print:text-right print:text-2xl">
-                  ${currentDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                </h2>
-                <div class="flex gap-2">
-                  ${holidayName ? `<span class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200 shadow-sm print:border-black print:text-black print:bg-white"><i data-lucide="alert-triangle" class="w-4 h-4 print:hidden"></i> ${holidayName}</span>` : ''}
-                  ${isWeekend ? `<span class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200 shadow-sm print:border-black print:text-black print:bg-white"><i data-lucide="alert-triangle" class="w-4 h-4 print:hidden"></i> Weekend (Closed)</span>` : ''}
-                </div>
+
+              <!-- Print-only Filter Summary -->
+              <div class="hidden print:block text-xs font-bold text-slate-700 pt-1">
+                Filter: ${selectedUnit === 'All' ? 'All Treatment Units' : `Unit: ${escapeHTML(selectedUnit)}`} •
+                ${selectedCalendarTherapist === 'All' ? 'All Physiotherapists' : `Therapist: ${escapeHTML(getTherapistName(selectedCalendarTherapist))}`}
               </div>
             </div>
             
-            ${dayLeaves.length > 0 ? `
-              <div class="bg-orange-50 border-b border-orange-200 px-4 py-3 flex items-start sm:items-center gap-3 print:hidden">
-                <i data-lucide="info" class="w-5 h-5 text-orange-500 flex-shrink-0 mt-0.5 sm:mt-0"></i>
-                <div class="text-sm text-orange-800">
-                  <span class="font-bold">Staff Away Today:</span> 
-                  ${dayLeaves.map(l => `${getTherapistName(l.therapistId)} (${l.patientName.replace('[BLOCKED] ', '')})`).join(', ')}
-                </div>
-              </div>
-            ` : ''}
-
-            ${gridHTML}
+            <!-- Dynamic Timeline or Unit Board Body -->
+            <div id="calendar-schedule-body">
+              ${buildCalendarBodyHTML()}
+            </div>
 
           </div>
         </div>
       `;
     }
 
-    // Start App
-    initApp();
-
+    // Boot application on load
+    window.onload = initApp;
   </script>
 </body>
 </html>
