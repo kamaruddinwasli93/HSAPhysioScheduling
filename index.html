@@ -482,7 +482,7 @@
     };
 
     // =========================================================================
-    // CLINIC THERAPISTS ROSTER (EXACT 14 THERAPISTS)
+    // CLINIC THERAPISTS ROSTER (EXACT 14 THERAPISTS) & QUICK DIAGNOSES
     // =========================================================================
     const THERAPISTS = [
       { id: 't1', name: 'TIFFANY LAU SIEW TING', color: 'bg-teal-500' },
@@ -499,6 +499,18 @@
       { id: 't12', name: 'ELIESER ANAK ANGKIN', color: 'bg-orange-500' },
       { id: 't13', name: 'MARIE MONICA ANAK NYOHIM', color: 'bg-fuchsia-500' },
       { id: 't14', name: 'MOHD ZULAKMAL BIN YAKUP', color: 'bg-lime-600' }
+    ];
+
+    const QUICK_DIAGNOSES = [
+      'Low Back Pain (LBP)',
+      'Knee OA',
+      'Frozen Shoulder',
+      'Stroke / CVA',
+      'Cervical Spondylosis',
+      'Post-Fracture Rehab',
+      'Sports Injury',
+      'Paeds Dev. Delay',
+      'Pelvic Floor / Postpartum'
     ];
 
     const MORNING_SLOTS = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
@@ -530,10 +542,10 @@
 
     // Realistic Hospital Sri Aman demo bookings (only seeded if localStorage has never been initialized)
     const SAMPLE_BOOKINGS = [
-      { id: 'b101', date: defaultBookingDateStr, time: '08:30', patientName: 'Jackson Anak Bantin', patientPhone: '013-8824190', patientIC: '5421', caseType: 'New Case', therapistId: 't1', unit: 'Electro 1', status: 'Arrived' },
-      { id: 'b102', date: defaultBookingDateStr, time: '09:30', patientName: 'Siti Nurhaliza Binti Mahmud', patientPhone: '019-8142230', patientIC: '7812', caseType: 'Old Case', therapistId: 't3', unit: 'Hand Therapy', status: 'Scheduled' },
-      { id: 'b103', date: defaultBookingDateStr, time: '11:00', patientName: 'Wong Wei Ming', patientPhone: '016-8503319', patientIC: '3309', caseType: 'Old Case', therapistId: 't4', unit: 'Gym 1', status: 'Completed' },
-      { id: 'b104', date: defaultBookingDateStr, time: '14:30', patientName: 'Evelyn Anak Nyandang', patientPhone: '014-5921088', patientIC: '6104', caseType: 'New Case', therapistId: 't6', unit: 'Women Health', status: 'Scheduled' }
+      { id: 'b101', date: defaultBookingDateStr, time: '08:30', patientName: 'Jackson Anak Bantin', patientPhone: '013-8824190', patientIC: '5421', diagnosis: 'Low Back Pain (LBP)', caseType: 'New Case', therapistId: 't1', unit: 'Electro 1', status: 'Arrived' },
+      { id: 'b102', date: defaultBookingDateStr, time: '09:30', patientName: 'Siti Nurhaliza Binti Mahmud', patientPhone: '019-8142230', patientIC: '7812', diagnosis: 'Post-Fracture Rehab (Right Wrist)', caseType: 'Old Case', therapistId: 't3', unit: 'Hand Therapy', status: 'Scheduled' },
+      { id: 'b103', date: defaultBookingDateStr, time: '11:00', patientName: 'Wong Wei Ming', patientPhone: '016-8503319', patientIC: '3309', diagnosis: 'Bilateral Knee OA', caseType: 'Old Case', therapistId: 't4', unit: 'Gym 1', status: 'Completed' },
+      { id: 'b104', date: defaultBookingDateStr, time: '14:30', patientName: 'Evelyn Anak Nyandang', patientPhone: '014-5921088', patientIC: '6104', diagnosis: 'Pelvic Floor / Postpartum', caseType: 'New Case', therapistId: 't6', unit: 'Women Health', status: 'Scheduled' }
     ];
 
     // =========================================================================
@@ -561,6 +573,7 @@
       patientName: '',
       patientPhone: '',
       patientIC: '',
+      diagnosis: '',
       caseType: 'New Case',
       time: '',
       showFullSlots: false
@@ -590,6 +603,7 @@
       patientName: '',
       patientPhone: '',
       patientIC: '',
+      diagnosis: '',
       caseType: 'New Case',
       status: 'Scheduled',
       date: defaultBookingDateStr,
@@ -864,6 +878,24 @@
       }
     }
 
+    function loadCachedOrSampleBookings() {
+      const savedNew = localStorage.getItem(LOCAL_STORAGE_KEY);
+      const savedLegacy = localStorage.getItem('physio_bookings');
+      const rawSaved = savedNew !== null ? savedNew : savedLegacy;
+
+      if (rawSaved !== null) {
+        try {
+          bookings = JSON.parse(rawSaved);
+        } catch (e) {
+          console.error("Failed to parse local storage data:", e);
+          bookings = [...SAMPLE_BOOKINGS];
+        }
+      } else {
+        bookings = [...SAMPLE_BOOKINGS];
+        saveBookingsToLocal();
+      }
+    }
+
     function syncBookingMutation(action, bookingData) {
       saveBookingsToLocal();
       recordLocalMutation(action, bookingData);
@@ -873,6 +905,7 @@
         const payload = {
           action,
           ...bookingData,
+          diagnosis: bookingData.diagnosis || '',
           status: action === 'delete' ? 'Deleted' : bookingData.status
         };
         try {
@@ -923,6 +956,7 @@
                   patientName: rawRow.patientName ? String(rawRow.patientName).trim() : '',
                   patientPhone: rawRow.patientPhone !== undefined ? String(rawRow.patientPhone).trim() : '',
                   patientIC: rawRow.patientIC !== undefined ? String(rawRow.patientIC).trim() : '',
+                  diagnosis: rawRow.diagnosis !== undefined ? String(rawRow.diagnosis).trim() : (rawRow.Diagnosis !== undefined ? String(rawRow.Diagnosis).trim() : ''),
                   caseType: rawRow.caseType || rawRow.casetype || 'New Case',
                   therapistId: rawRow.therapistId || rawRow.therapistID || 't1',
                   unit: rawRow.unit || INITIAL_UNITS[0],
@@ -955,29 +989,19 @@
           })
           .catch(err => {
             console.error("Error fetching from Google Sheets:", err);
+            if (bookings.length === 0) {
+              loadCachedOrSampleBookings();
+            }
             isLoading = false;
             setSyncSpinning(false);
+            updateConnectionBadge();
             renderApp();
             if (showNotification) {
               showToast('Sync Warning', 'Could not reach Google Sheets. Showing cached session data.', 'warning');
             }
           });
       } else {
-        const savedNew = localStorage.getItem(LOCAL_STORAGE_KEY);
-        const savedLegacy = localStorage.getItem('physio_bookings');
-        const rawSaved = savedNew !== null ? savedNew : savedLegacy;
-
-        if (rawSaved !== null) {
-          try {
-            bookings = JSON.parse(rawSaved);
-          } catch (e) {
-            console.error("Failed to parse local storage data:", e);
-            bookings = [...SAMPLE_BOOKINGS];
-          }
-        } else {
-          bookings = [...SAMPLE_BOOKINGS];
-          saveBookingsToLocal();
-        }
+        loadCachedOrSampleBookings();
         updateConnectionBadge();
         renderApp();
         if (showNotification) {
@@ -1104,9 +1128,59 @@
       const tName = document.getElementById('ticket-patient-name');
       const tPhone = document.getElementById('ticket-patient-phone');
       const tIC = document.getElementById('ticket-patient-ic');
+      const tDiag = document.getElementById('ticket-patient-diagnosis');
       if (tName) tName.textContent = bookForm.patientName.trim() || 'Awaiting Patient Name...';
       if (tPhone) tPhone.textContent = bookForm.patientPhone.trim() || '—';
       if (tIC) tIC.textContent = bookForm.patientIC.trim() ? `*${bookForm.patientIC.trim()}` : '—';
+      if (tDiag) {
+        const cleanDiag = (bookForm.diagnosis || '').trim();
+        tDiag.textContent = cleanDiag || 'Not specified';
+        tDiag.className = cleanDiag
+          ? 'text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5 break-words'
+          : 'text-xs italic text-slate-400 dark:text-slate-500 mt-0.5';
+      }
+    }
+
+    function applyQuickDiagnosis(diagText, target = 'book') {
+      if (target === 'modal') {
+        const current = (editModalState.diagnosis || '').trim();
+        const nextVal = !current
+          ? diagText
+          : (current.toLowerCase().includes(diagText.toLowerCase()) ? current : `${current}, ${diagText}`);
+        editModalState.diagnosis = nextVal;
+        const modalInp = document.getElementById('modal-diagnosis-input');
+        if (modalInp) modalInp.value = nextVal;
+        handleEditModalTextInput('diagnosis', nextVal);
+      } else {
+        const current = (bookForm.diagnosis || '').trim();
+        const nextVal = !current
+          ? diagText
+          : (current.toLowerCase().includes(diagText.toLowerCase()) ? current : `${current}, ${diagText}`);
+        bookForm.diagnosis = nextVal;
+        const bookInp = document.getElementById('book-diagnosis-input');
+        if (bookInp) bookInp.value = nextVal;
+        updateLiveTicketAndButton();
+      }
+    }
+
+    function clearDiagnosisField(target = 'book') {
+      if (target === 'modal') {
+        editModalState.diagnosis = '';
+        const modalInp = document.getElementById('modal-diagnosis-input');
+        if (modalInp) {
+          modalInp.value = '';
+          modalInp.focus();
+        }
+        handleEditModalTextInput('diagnosis', '');
+      } else {
+        bookForm.diagnosis = '';
+        const bookInp = document.getElementById('book-diagnosis-input');
+        if (bookInp) {
+          bookInp.value = '';
+          bookInp.focus();
+        }
+        updateLiveTicketAndButton();
+      }
     }
 
     function updateBookForm(field, value) {
@@ -1117,7 +1191,7 @@
         }
         renderApp();
       } else {
-        // Text fields update state & live slip nodes directly without rebuilding form DOM
+        // Text fields (patientName, patientPhone, patientIC, diagnosis) update state & live slip nodes directly without rebuilding form DOM
         updateLiveTicketAndButton();
       }
     }
@@ -1147,6 +1221,7 @@
         patientName: bookForm.patientName.trim(),
         patientPhone: bookForm.patientPhone.trim(),
         patientIC: bookForm.patientIC.trim(),
+        diagnosis: (bookForm.diagnosis || '').trim(),
         caseType: bookForm.caseType,
         therapistId: bookForm.therapistId,
         unit: bookForm.unit,
@@ -1159,6 +1234,7 @@
       bookForm.patientName = '';
       bookForm.patientPhone = '';
       bookForm.patientIC = '';
+      bookForm.diagnosis = '';
       bookForm.time = '';
       bookForm.caseType = 'New Case';
 
@@ -1206,10 +1282,12 @@
 
         if (q) {
           const tName = getTherapistName(b.therapistId).toLowerCase();
+          const diag = String(b.diagnosis || '').toLowerCase();
           const hit =
             b.patientName.toLowerCase().includes(q) ||
             String(b.patientPhone).toLowerCase().includes(q) ||
             String(b.patientIC).toLowerCase().includes(q) ||
+            diag.includes(q) ||
             b.unit.toLowerCase().includes(q) ||
             tName.includes(q) ||
             b.date.includes(q);
@@ -1273,7 +1351,7 @@
     }
 
     function exportToCSV() {
-      const headers = ['ID', 'Date', 'Time', 'Patient Name', 'Phone', 'IC (Last 4)', 'Case Type', 'Therapist', 'Unit', 'Status'];
+      const headers = ['ID', 'Date', 'Time', 'Patient Name', 'Phone', 'IC (Last 4)', 'Patient Diagnosis', 'Case Type', 'Therapist', 'Unit', 'Status'];
       const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
       const csvRows = [headers.join(',')];
       
@@ -1285,6 +1363,7 @@
           escapeCSV(b.patientName),
           escapeCSV(b.patientPhone),
           escapeCSV(b.patientIC),
+          escapeCSV(b.diagnosis || ''),
           escapeCSV(b.caseType),
           escapeCSV(getTherapistName(b.therapistId)),
           escapeCSV(b.unit),
@@ -1328,6 +1407,7 @@
         patientName: b.patientName || '',
         patientPhone: b.patientPhone || '',
         patientIC: b.patientIC || '',
+        diagnosis: b.diagnosis || '',
         caseType: b.caseType || 'New Case',
         status: b.status || 'Scheduled',
         date: b.date || defaultBookingDateStr,
@@ -1387,6 +1467,7 @@
         patientName: editModalState.patientName.trim(),
         patientPhone: editModalState.patientPhone.trim(),
         patientIC: editModalState.patientIC.trim(),
+        diagnosis: (editModalState.diagnosis || '').trim(),
         caseType: editModalState.caseType,
         status: editModalState.status
       };
@@ -1394,7 +1475,7 @@
       syncBookingMutation('update', bookings[idx]);
       closeModal();
       renderApp();
-      showToast('Patient Details Updated', `Saved updated profile & status for ${bookings[idx].patientName}.`, 'success');
+      showToast('Patient Details Updated', `Saved updated profile & diagnosis for ${bookings[idx].patientName}.`, 'success');
     }
 
     function getRescheduleAvailableSlots() {
@@ -1563,6 +1644,42 @@
                   class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-sm font-extrabold tracking-widest text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
                   required
                 />
+              </div>
+
+              <!-- Patient Diagnosis Section inside Edit Modal -->
+              <div class="sm:col-span-2 space-y-2 pt-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                    <span>Patient Diagnosis / Clinical Condition</span>
+                  </label>
+                  <button
+                    type="button"
+                    onclick="clearDiagnosisField('modal')"
+                    class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <input
+                  id="modal-diagnosis-input"
+                  type="text"
+                  value="${escapeHTML(editModalState.diagnosis)}"
+                  oninput="handleEditModalTextInput('diagnosis', this.value)"
+                  placeholder="e.g. Low Back Pain (LBP), Right Knee OA, Post-Stroke Hemiplegia..."
+                  class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                />
+                <div class="flex flex-wrap gap-1.5">
+                  ${QUICK_DIAGNOSES.map(diag => `
+                    <button
+                      type="button"
+                      onclick="applyQuickDiagnosis('${escapeHTML(diag)}', 'modal')"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-300 transition-colors"
+                    >
+                      + ${escapeHTML(diag)}
+                    </button>
+                  `).join('')}
+                </div>
               </div>
             </div>
 
@@ -1778,6 +1895,7 @@
                   <i data-lucide="${uMeta.icon}" class="w-3.5 h-3.5"></i> ${escapeHTML(orig.unit)}
                 </span>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-black/20">${escapeHTML(orig.status)}</span>
+                ${orig.diagnosis ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20"><i data-lucide="clipboard-plus" class="w-3 h-3"></i> ${escapeHTML(orig.diagnosis)}</span>` : ''}
               </div>
               <h3 id="modal-live-patient-title" class="text-xl sm:text-2xl font-extrabold mt-2 truncate">${escapeHTML(editModalState.patientName || orig.patientName)}</h3>
               <p class="text-xs text-white/80 mt-0.5">${formatFriendlyDate(orig.date)} at ${escapeHTML(orig.time)} • ID: <span class="font-mono">${escapeHTML(orig.id)}</span></p>
@@ -1886,7 +2004,7 @@
 
     function getRecommendedAppsScriptCode() {
       return [
-        "const HEADERS = ['id','date','time','patientName','patientPhone','patientIC','caseType','therapistId','unit','status'];",
+        "const HEADERS = ['id','date','time','patientName','patientPhone','patientIC','caseType','therapistId','unit','status','diagnosis'];",
         "",
         "function doGet() {",
         "  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();",
@@ -1905,7 +2023,11 @@
         "",
         "function doPost(e) {",
         "  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();",
-        "  if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);",
+        "  if (sheet.getLastRow() === 0) {",
+        "    sheet.appendRow(HEADERS);",
+        "  } else if (sheet.getLastColumn() < HEADERS.length) {",
+        "    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);",
+        "  }",
         "  const data = JSON.parse(e.postData.contents);",
         "  const action = (data.action || 'create').toLowerCase();",
         "  const values = sheet.getDataRange().getValues();",
@@ -1952,7 +2074,7 @@
           <div>
             <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">Cloud Persistence Guide</span>
             <h3 class="text-2xl font-extrabold mt-1.5">Google Sheets 2-Way Sync Script</h3>
-            <p class="text-xs text-white/85 mt-0.5">Supports New Bookings, Edit Patient Details, Change Appointment & Deletions</p>
+            <p class="text-xs text-white/85 mt-0.5">Supports New Bookings, Patient Diagnosis, Edit Details, Change Appointment & Deletions</p>
           </div>
           <button onclick="closeModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -1961,14 +2083,14 @@
 
         <div class="p-6 space-y-4 overflow-y-auto custom-scrollbar text-xs text-slate-600 dark:text-slate-300">
           <ol class="list-decimal pl-4 space-y-1.5 font-medium">
-            <li>Open your <strong>Physio Appointment</strong> Google Sheet (Row 1 headers A1:J1: <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">id | date | time | patientName | patientPhone | patientIC | caseType | therapistId | unit | status</code>).</li>
+            <li>Open your <strong>Physio Appointment</strong> Google Sheet (Row 1 headers A1:K1: <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">id | date | time | patientName | patientPhone | patientIC | caseType | therapistId | unit | status | diagnosis</code>).</li>
             <li>Click <strong>Extensions &gt; Apps Script</strong>, replace the code with the upgraded script below, and click <strong>Deploy &gt; New deployment &gt; Web app</strong> (Who has access: <strong>Anyone</strong>).</li>
             <li>Paste the Web App URL into <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">const GOOGLE_SCRIPT_URL = '...';</code> in your <code class="font-mono">index.html</code> file.</li>
           </ol>
 
           <div class="relative">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Code.gs (Create + Update + Delete by ID)</span>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Code.gs (Includes Column K Diagnosis)</span>
               <button type="button" onclick="copyAppsScriptToClipboard()" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Apps Script
               </button>
@@ -2033,10 +2155,12 @@
 
         if (q) {
           const tName = getTherapistName(b.therapistId).toLowerCase();
+          const diag = String(b.diagnosis || '').toLowerCase();
           const match =
             b.patientName.toLowerCase().includes(q) ||
             String(b.patientIC).toLowerCase().includes(q) ||
             String(b.patientPhone).toLowerCase().includes(q) ||
+            diag.includes(q) ||
             b.unit.toLowerCase().includes(q) ||
             tName.includes(q);
           if (!match) return false;
@@ -2082,11 +2206,17 @@
               </span>
             </div>
 
-            <!-- Patient, Case, Therapist, Unit Grid -->
+            <!-- Patient, Diagnosis, Case, Therapist, Unit Grid -->
             <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
               <div class="min-w-0">
                 <p class="font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">${escapeHTML(b.patientName)}</p>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">IC: <span class="font-semibold">*${escapeHTML(b.patientIC)}</span> • 📞 ${escapeHTML(b.patientPhone)}</p>
+                ${b.diagnosis ? `
+                  <p class="text-xs font-semibold text-brand-700 dark:text-brand-300 mt-1 flex items-center gap-1 truncate">
+                    <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                    <span class="truncate">${escapeHTML(b.diagnosis)}</span>
+                  </p>
+                ` : ''}
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
@@ -2134,7 +2264,7 @@
               <button
                 onclick="openBookingModal('${escapeHTML(b.id)}', 'details', event)"
                 class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-500 hover:text-brand-600 transition-colors"
-                title="Edit Patient Details"
+                title="Edit Patient Details & Diagnosis"
               >
                 <i data-lucide="user-pen" class="w-3.5 h-3.5"></i>
                 <span>Edit Details</span>
@@ -2213,7 +2343,7 @@
                 </div>
                 <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">PhysioHSA Clinical Scheduler</h1>
                 <p class="text-white/85 text-sm sm:text-base mt-1.5 max-w-2xl">
-                  Manage outpatient physiotherapy sessions, edit patient details, reschedule appointments, and monitor treatment unit capacity in real time.
+                  Manage outpatient physiotherapy sessions, record patient diagnoses, edit details, reschedule appointments, and monitor unit capacity in real time.
                 </p>
                 ${todayHoliday ? `
                   <div class="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-200/40 text-xs font-bold">
@@ -2326,7 +2456,7 @@
                     Today's Outpatient Queue
                     ${dashFilter.unit !== 'All' ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200">${escapeHTML(dashFilter.unit)}</span>` : ''}
                   </h2>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Use Edit Details or Change Appt on any row to modify patient records or reschedule.</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Use Edit Details or Change Appt on any row to modify patient records, diagnosis, or reschedule.</p>
                 </div>
 
                 <!-- Continuous-Typing Quick Search -->
@@ -2336,7 +2466,7 @@
                     type="text"
                     value="${escapeHTML(dashFilter.search)}"
                     oninput="handleDashSearchInput(this.value)"
-                    placeholder="Search patient, IC, therapist..."
+                    placeholder="Search patient, IC, diagnosis..."
                     class="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-brand-500 outline-none text-slate-800 dark:text-slate-100"
                   />
                 </div>
@@ -2368,7 +2498,7 @@
     }
 
     // =========================================================================
-    // TAB 2: NEW BOOKING VIEW (TACTILE CARDS + LIVE APPOINTMENT SLIP)
+    // TAB 2: NEW BOOKING VIEW (TACTILE CARDS + PATIENT DIAGNOSIS + LIVE SLIP)
     // =========================================================================
     function renderSlotButtonsGrid(slotArray, isWeekend) {
       const activeBookings = bookings.filter(b => isBookingOccupyingSlot(b));
@@ -2471,13 +2601,15 @@
         bookForm.patientIC.trim()
       );
 
+      const cleanTicketDiag = (bookForm.diagnosis || '').trim();
+
       return `
         <div class="view-animate space-y-6">
           <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Outpatient Scheduling</span>
               <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Book Physiotherapy Session</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">30-minute sessions • Auto-validates unit capacity (max 2) & therapist availability.</p>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">30-minute sessions • Record patient diagnosis • Auto-validates unit capacity (max 2) & therapist availability.</p>
             </div>
           </header>
 
@@ -2561,11 +2693,11 @@
                 </div>
               </div>
 
-              <!-- Step 4: Patient Details (Zero DOM rebuild during continuous typing) -->
+              <!-- Step 4: Patient Information & Patient Diagnosis (Zero DOM rebuild during continuous typing) -->
               <div class="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-2.5">
                   <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                    <i data-lucide="user-round" class="w-4 h-4 text-brand-600"></i> 4. Patient Information
+                    <i data-lucide="user-round" class="w-4 h-4 text-brand-600"></i> 4. Patient Information & Diagnosis
                   </h3>
                   <span class="text-[11px] text-slate-400">Continuous typing enabled</span>
                 </div>
@@ -2607,6 +2739,43 @@
                       class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tracking-widest bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
                       required
                     />
+                  </div>
+
+                  <!-- NEW: Patient Diagnosis Section -->
+                  <div class="space-y-2 sm:col-span-2 pt-1">
+                    <div class="flex items-center justify-between">
+                      <label class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                        <span>Patient Diagnosis / Clinical Condition</span>
+                      </label>
+                      <button
+                        type="button"
+                        onclick="clearDiagnosisField('book')"
+                        class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <input
+                      id="book-diagnosis-input"
+                      type="text"
+                      value="${escapeHTML(bookForm.diagnosis)}"
+                      oninput="updateBookForm('diagnosis', this.value)"
+                      placeholder="e.g. Low Back Pain (LBP), Right Knee OA, Post-Stroke Hemiplegia..."
+                      class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
+                    />
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Quick Pick:</span>
+                      ${QUICK_DIAGNOSES.map(diag => `
+                        <button
+                          type="button"
+                          onclick="applyQuickDiagnosis('${escapeHTML(diag)}', 'book')"
+                          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+                        >
+                          + ${escapeHTML(diag)}
+                        </button>
+                      `).join('')}
+                    </div>
                   </div>
                 </div>
 
@@ -2740,6 +2909,16 @@
                     </div>
                   </div>
 
+                  <!-- Live Diagnosis Preview on Slip -->
+                  <div class="p-3 rounded-2xl bg-brand-50/70 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/20">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1">
+                      <i data-lucide="clipboard-plus" class="w-3 h-3"></i> Patient Diagnosis
+                    </div>
+                    <div id="ticket-patient-diagnosis" class="${cleanTicketDiag ? 'text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5 break-words' : 'text-xs italic text-slate-400 dark:text-slate-500 mt-0.5'}">
+                      ${escapeHTML(cleanTicketDiag || 'Not specified')}
+                    </div>
+                  </div>
+
                   <div class="ticket-divider pt-4 grid grid-cols-2 gap-3">
                     <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80">
                       <div class="text-[10px] font-bold uppercase text-slate-400">Date</div>
@@ -2793,7 +2972,7 @@
               <i data-lucide="user-search" class="w-7 h-7"></i>
             </div>
             <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">No patient appointments found</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Try searching by partial name, phone digits, or 4-digit IC, or reset your date/status filters.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Try searching by partial name, phone digits, 4-digit IC, or diagnosis, or reset your filters.</p>
             <button onclick="resetManageFilters()" class="mt-4 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition-colors">
               Reset Filters
             </button>
@@ -2823,11 +3002,17 @@
               </div>
             </div>
 
-            <!-- Patient Info & Assignment -->
+            <!-- Patient Info, Diagnosis & Assignment -->
             <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
               <div class="min-w-0">
                 <div class="font-extrabold text-sm text-slate-900 dark:text-white truncate">${escapeHTML(b.patientName)}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">IC: <strong>*${escapeHTML(b.patientIC)}</strong> • 📞 ${escapeHTML(b.patientPhone)}</div>
+                ${b.diagnosis ? `
+                  <div class="text-xs font-semibold text-brand-700 dark:text-brand-300 mt-1 flex items-center gap-1 truncate">
+                    <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                    <span class="truncate">${escapeHTML(b.diagnosis)}</span>
+                  </div>
+                ` : ''}
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
@@ -2892,7 +3077,7 @@
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Patient Directory & Rescheduling</span>
               <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Manage Appointments</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Search across all dates by patient name, phone number, or last 4 digits of IC to edit details or change appointment slots.</p>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Search across all dates by patient name, phone number, 4-digit IC, or diagnosis to edit details or change appointment slots.</p>
             </div>
             <button onclick="changeTab('book')" class="px-4 py-2.5 rounded-xl hero-gradient text-white text-sm font-extrabold shadow-xs flex items-center gap-2 self-start sm:self-auto">
               <i data-lucide="plus" class="w-4 h-4"></i> New Booking
@@ -2909,7 +3094,7 @@
                     type="text"
                     value="${escapeHTML(manageFilter.search)}"
                     oninput="handleManageSearchInput(this.value)"
-                    placeholder="Type patient name, phone number, or 4-digit IC..."
+                    placeholder="Type patient name, phone, 4-digit IC, or diagnosis..."
                     class="w-full pl-10 pr-4 py-3 rounded-2xl text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none"
                   />
                 </div>
@@ -2966,10 +3151,12 @@
         if (selectedCalendarTherapist !== 'All' && b.therapistId !== selectedCalendarTherapist) return false;
         if (q) {
           const tName = getTherapistName(b.therapistId).toLowerCase();
+          const diag = String(b.diagnosis || '').toLowerCase();
           const match =
             b.patientName.toLowerCase().includes(q) ||
             String(b.patientIC).toLowerCase().includes(q) ||
             String(b.patientPhone).toLowerCase().includes(q) ||
+            diag.includes(q) ||
             tName.includes(q);
           if (!match) return false;
         }
@@ -3030,6 +3217,7 @@
                             </div>
                             <div class="font-bold text-sm text-slate-900 dark:text-white">${escapeHTML(b.patientName)}</div>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">IC: *${escapeHTML(b.patientIC)} • 📞 ${escapeHTML(b.patientPhone)}</div>
+                            ${b.diagnosis ? `<div class="text-[11px] font-semibold text-brand-700 dark:text-brand-300 mt-1 flex items-center gap-1 print:text-black"><i data-lucide="clipboard-plus" class="w-3 h-3 flex-shrink-0 print:hidden"></i><span class="truncate">Dx: ${escapeHTML(b.diagnosis)}</span></div>` : ''}
                             <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] gap-2">
                               <span class="font-semibold text-slate-600 dark:text-slate-300 truncate">${escapeHTML(t.name)}</span>
                               <button onclick="openBookingModal('${escapeHTML(b.id)}', 'reschedule', event)" class="text-brand-600 dark:text-brand-400 font-extrabold hover:underline flex-shrink-0 print:hidden">Reschedule</button>
@@ -3084,7 +3272,13 @@
                   <div class="font-extrabold text-sm text-slate-900 dark:text-white leading-snug">${escapeHTML(b.patientName)}</div>
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border flex-shrink-0 ${getStatusBadgeClasses(b.status)}">${escapeHTML(b.status)}</span>
                 </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-2 font-medium">IC: *${escapeHTML(b.patientIC)} • 📞 ${escapeHTML(b.patientPhone)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5 font-medium">IC: *${escapeHTML(b.patientIC)} • 📞 ${escapeHTML(b.patientPhone)}</div>
+                ${b.diagnosis ? `
+                  <div class="text-[11px] font-semibold text-brand-700 dark:text-brand-300 mb-2 flex items-center gap-1 print:text-black">
+                    <i data-lucide="clipboard-plus" class="w-3 h-3 flex-shrink-0 print:hidden"></i>
+                    <span class="truncate">Dx: ${escapeHTML(b.diagnosis)}</span>
+                  </div>
+                ` : ''}
                 <div class="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-2.5">
                   <span class="w-5 h-5 rounded-md ${therapist.color} text-white text-[10px] font-bold inline-flex items-center justify-center flex-shrink-0 print:hidden">${getInitials(therapist.name)}</span>
                   <span class="font-semibold truncate">${escapeHTML(therapist.name)}</span>
@@ -3099,7 +3293,7 @@
                     </span>
                   </div>
                   <div class="flex items-center gap-1 print:hidden">
-                    <button onclick="openBookingModal('${escapeHTML(b.id)}', 'details', event)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 hover:text-brand-600" title="Edit Details">
+                    <button onclick="openBookingModal('${escapeHTML(b.id)}', 'details', event)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 hover:text-brand-600" title="Edit Details & Diagnosis">
                       <i data-lucide="user-pen" class="w-3.5 h-3.5"></i>
                     </button>
                     <button onclick="openBookingModal('${escapeHTML(b.id)}', 'reschedule', event)" class="p-1.5 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-500/20 text-brand-600 dark:text-brand-400" title="Change Appointment">
@@ -3150,7 +3344,7 @@
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Master Timetable & Reports</span>
               <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Daily Clinic Schedule</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Switch between Timeline and Unit Board views, reschedule sessions, or print official Hospital Sri Aman daily sheets.</p>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Switch between Timeline and Unit Board views, review diagnoses, reschedule sessions, or print daily sheets.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
@@ -3242,7 +3436,7 @@
                     type="text"
                     value="${escapeHTML(calendarSearch)}"
                     oninput="handleCalendarSearchInput(this.value)"
-                    placeholder="Filter daily schedule..."
+                    placeholder="Filter by patient, IC, diagnosis..."
                     class="w-full pl-9 pr-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
